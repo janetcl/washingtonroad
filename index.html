@@ -1358,7 +1358,7 @@ function closeCallCheck(row,phase){const L=lanes.get(row);if(!L||!(L.type==='roa
 
 /* ---- death ---- */
 function die(kind,m){if(window.__nodie)return;walkStop();G.cd=0;
-  if(!P.alive)return;P.alive=false;G.death=kind;G.state='dying';G.deadAt=performance.now();G.shotAt=G.deadAt+(kind==='idle'||kind==='back'?250:520);G.shot=null;G.card=null;G.shake=kind==='dinky'?.9:.5;
+  if(!P.alive)return;P.alive=false;G.death=kind;G.state='dying';G.deadAt=performance.now();G.shotAt=G.deadAt+(kind==='idle'||kind==='back'?250:520);G.shot=null;G.card=null;G.shake=kind==='dinky'?.9:.5;G.deadTO=setTimeout(showDead,reduced?400:1500);try{
   const px=worldX(),L=getLane(P.row);const pos=new THREE.Vector3(px,(L?L.top:0)+.2,-P.row);
   if(kind==='water'){SFX.splash();burst(pos,40,{col:0xe6f6ff,spd:3,up:4,life:.9,size:.05,g:-12});P.sink=true}
   else if(kind==='charge'){SFX.hit();P.vel=new THREE.Vector3((rnd()-.5)*3,7,4);P.spin=new THREE.Vector3(-9,(rnd()-.5)*6,(rnd()-.5)*6);P.wx=px;P.wy=pos.y;P.wz=pos.z;M(cyl(.21,.21,.014,20),MAT.straw,P.rig.head,0,.105,0);burst(pos,40,{cols:[0xe77500,0x111111,0xffffff],spd:4,up:5,life:1.2,size:.05,g:-6})}
@@ -1369,13 +1369,13 @@ function die(kind,m){if(window.__nodie)return;walkStop();G.cd=0;
   const st=stats();st.runs++;let nb=false;if(G.score>st.best){st.best=G.score;nb=true}if(G.maxRow>st.bestRow)st.bestRow=G.maxRow;
   if(G.official){st.today={score:G.score,row:G.maxRow,picks:G.picks.slice(),death:kind,zone:G.zone,cc:G.cc}}
   store.set('stats',st);G.newBest=nb;checkUnlocks();
-  setTimeout(showDead,reduced?400:1500)}
+  }catch(e){console.error('die',e)}}
 function checkUnlocks(){const st=stats();const b=Math.max(st.bestRow,G.maxRow);for(const s of SKINS){const k='un_'+s.k;if(s.need&&b>=s.need&&!store.get(k,false)){store.set(k,true);toast(`Unlocked: ${s.n}. Pick it on the menu.`)}}}
 function shareText(){const z=G.zone;const sq=ZONES.map((_,i)=>i<=z?'🟧':'⬛').join('');const em=G.picks.slice().sort((a,b)=>b-a).map(t=>TIERS[t].em);const items=em.length?em.slice(0,14).join('')+(em.length>14?` +${em.length-14}`:''):'(no snacks)';
   return `Washington Road ${G.mode==='daily'?'#'+dayNo+(G.official?'':' (replay)'):'practice'} 🐯\n${fmt(G.score)} pts · reached ${ZONES[z].name}\n${sq}\n${items}${G.cc?` · ${G.cc} close call${G.cc>1?'s':''}`:''}\n${(DEATHS[G.death]||DEATHS.car)[0]}\n${shareURL()}`}
 const SITE='janetlee.me/washingtonroad';
 function shareURL(){return G.mode==='daily'?`${SITE}/?c=${dayNo}.${G.score}.${G.zone}`:SITE}
-function grabShot(){try{const w=canvas.width,h=canvas.height,c=document.createElement('canvas');const tw=1080,th=Math.round(tw*h/w);c.width=tw;c.height=th;c.getContext('2d').drawImage(canvas,0,0,tw,th);G.shot=c}catch(e){G.shot=null}}
+function grabShot(){try{const w=canvas.width,h=canvas.height,c=document.createElement('canvas');const tw=Math.min(720,w),th=Math.round(tw*h/w);c.width=tw;c.height=th;c.getContext('2d').drawImage(canvas,0,0,tw,th);G.shot=c}catch(e){G.shot=null}}
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function fitFont(g,txt,wt,max,min,width,fam='"Barlow Condensed"'){let f=max;do{g.font=`${wt} ${f}px ${fam},Impact,sans-serif`;if(g.measureText(txt).width<=width)break;f-=4}while(f>min);return f}
 /* 1080x1350 result card: the crash frame on top, the run underneath */
@@ -1406,7 +1406,7 @@ async function shareRun(){const text=shareText(),fname=`washington-road-${G.mode
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{if(file&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text});else await navigator.share({text});$('#copySub').textContent='Shared. Good luck to them.';return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);$('#copySub').innerHTML='Copied! Paste it anywhere'}catch{$('#copySub').textContent='Couldn’t copy'}
   if(blob){const a=$('#saveImg');a.href=URL.createObjectURL(blob);a.download=fname;a.hidden=false}}
-function showDead(){G.state='dead';const[t,qs]=DEATHS[G.death]||DEATHS.car;$('#dh').textContent=t;$('#dq').textContent=pick(Math.random,qs);
+function showDead(){if(G.state!=='dying')return;clearTimeout(G.deadTO);G.state='dead';try{const[t,qs]=DEATHS[G.death]||DEATHS.car;$('#dh').textContent=t;$('#dq').textContent=pick(Math.random,qs);
   $('#ds').textContent=fmt(G.score);$('#dsub').textContent=`${G.maxRow} lanes up Washington Road · ${G.cc} close call${G.cc===1?'':'s'}`;
   const st=stats();$('#dtags').innerHTML=(G.official?`<span class="tag">Daily #${dayNo} · counts</span>`:`<span class="tag p">${G.mode==='daily'?'Replay · doesn’t count':'Practice'}</span>`)+(G.newBest?' <span class="tag">New best</span>':'')+(st.streak>1&&st.last>=dayNo-1?` <span class="tag p">${st.streak}-day streak</span>`:'');
   if(mapSvg){$('#dmap').innerHTML=mapSvg.replace('</svg>','<circle class="dot2" r="30"/><circle class="dot" r="18"/></svg>');mapDot(G.maxRow,'#dmap')}
@@ -1414,6 +1414,7 @@ function showDead(){G.state='dead';const[t,qs]=DEATHS[G.death]||DEATHS.car;$('#d
   const c=[0,0,0,0,0];G.picks.forEach(t=>c[t]++);$('#dbag').innerHTML=c.map((n,t)=>n?`<span class="chip">${ICON(t)}${TIERS[t].name} ×${n}</span>`:'').join('')||'<span style="opacity:.7;font-size:14px">No snacks this run. Wawa is open 24/7, for the record.</span>';
   $('#share').textContent=shareText();$('#copySub').textContent=matchMedia('(pointer:coarse)').matches?'Card + challenge link':'Copy text + save the card';$('#saveImg').hidden=true;
   $('#zcap').innerHTML=`Zone ${G.zone+1} of 6 · <b>${ZONES[G.zone].name}</b>`;
+  }catch(e){console.error('showDead',e)}
   $('#dead').classList.add('on');$('#hud').classList.remove('on');setTimeout(()=>{try{$('#again').focus({preventScroll:true})}catch{}},50)}
 
 /* ---- title ---- */
@@ -1499,6 +1500,7 @@ const tP=new THREE.Vector3(),tL=new THREE.Vector3(),gP=new THREE.Vector3(),gL=ne
 let last=performance.now(),frames=0,ftAcc=0,fpsCheckAt=performance.now()+3000;
 function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-last)/1000);last=nowMs;
   if(G.state==='paused'){composer.render();return}
+  if(G.state==='dying'&&nowMs-G.deadAt>3000)showDead();
   if(G.state==='dying'){const k=(nowMs-G.deadAt)/1000;G.ts=k<.9?.22:Math.min(1,G.ts+rdt*1.5);grade.uniforms.desat.value=Math.min(.8,k*1.2);grade.uniforms.red.value=Math.min(.18,k*.3)}
   else if(G.state!=='dead')G.ts=1;
   const dt=rdt*G.ts;U.time.value+=dt;G.runT+=dt;if(G.freeze>0)G.freeze-=dt;else G.mt+=dt;const t=G.mt;
