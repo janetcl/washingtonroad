@@ -201,7 +201,8 @@ body.playing .ver{display:none}
 .topr{position:fixed;z-index:8;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
 .topr .ver{position:static;height:42px;padding:0 16px!important;min-height:0!important;font-size:13.5px!important;line-height:1;border-width:1.5px}
 body.playing .topr{display:none}
-.ib.snd{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(12,10,9,.6);display:grid;place-items:center}
+.ib.snd{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid var(--o2);background:rgba(12,10,9,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center}
+.ib.snd svg{transform:translateX(1px)}
 .ib.snd svg{width:18px;height:18px}
 .snd .w{display:none}.snd[aria-pressed=true] .w{display:block}.snd[aria-pressed=true] .x{display:none}
 .kick{font:700 12.5px var(--sans);letter-spacing:.22em;white-space:nowrap;margin-bottom:-2px}
@@ -608,61 +609,74 @@ function walk(p,ph,amp=.55){const s=Math.sin(ph);
   p.legs[0].rotation.z=s*amp;p.legs[1].rotation.z=-s*amp;
   if(p.knees){p.knees[0].rotation.z=-Math.max(0,Math.sin(ph+1.4))*amp*1.5-.05;p.knees[1].rotation.z=-Math.max(0,Math.sin(ph+1.4+Math.PI))*amp*1.5-.05;p.elbows[0].rotation.z=.25+Math.max(0,s)*amp*.6;p.elbows[1].rotation.z=.25+Math.max(0,-s)*amp*.6}
   if(!p.noArmSwing){p.arms[0].rotation.z=-s*amp*.75;p.arms[1].rotation.z=s*amp*.75}p.b.position.y=Math.abs(Math.cos(ph))*.025;p.b.rotation.y=s*.08}
+/* tiger coat: stripes computed per pixel in each mesh's own space, so they wrap around limbs and fade into a cream belly */
+const FURM={};const _lin=c=>new THREE.Color(c);
+function furMat(k,{plain=null,axis='y',belly=null,freq=24,width=.6}={}){if(FURM[k])return FURM[k];
+  if(plain!==null)return FURM[k]=new THREE.MeshStandardMaterial({color:plain,roughness:.88});
+  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});const O=_lin(0xe8782a),Cr=_lin(0xf5ebdd),D=_lin(0x1e120c);
+  const ax={x:'x',y:'y',z:'z'}[axis],q=axis==='y'?'xz':axis==='x'?'yz':'xy';
+  m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vLP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
+    sh.fragmentShader='varying vec3 vLP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      {vec3 p=vLP;float a=p.${ax};vec2 c=p.${q};float ang=atan(c.y,c.x);
+       float w=sin(a*${freq.toFixed(1)}+sin(ang*2.0+a*11.0)*1.1+sin(ang*5.0+a*3.0)*.3);
+       float br=sin(ang*3.0+a*17.0)*.5+.5;float dark=smoothstep(${width.toFixed(2)},${(width+.1).toFixed(2)},w)*smoothstep(.15,.45,br+.25);
+       float bel=${belly?`dot(normalize(vec3(c.x,0.0,c.y)),normalize(vec3(${belly[0].toFixed(1)},0.0,${belly[2].toFixed(1)})))`:'-1.0'};
+       vec3 base=mix(vec3(${O.r.toFixed(3)},${O.g.toFixed(3)},${O.b.toFixed(3)}),vec3(${Cr.r.toFixed(3)},${Cr.g.toFixed(3)},${Cr.b.toFixed(3)}),smoothstep(.25,.65,bel));
+       dark*=1.0-smoothstep(.05,.45,bel);diffuseColor.rgb*=mix(base,vec3(${D.r.toFixed(3)},${D.g.toFixed(3)},${D.b.toFixed(3)}),dark);}`)};
+  m.customProgramCacheKey=()=>'fur'+k;return FURM[k]=m}
 function mkPlayer(skin){
   let p;
-  if(skin==='tiger'||skin==='tigress'){const bow=skin==='tigress',cream=std(0xf6ead8,{roughness:.85}),darkM=std(0x241610,{roughness:.8});
-    if(!MAT.tigerBody){const fc=document.createElement('canvas');fc.width=fc.height=512;const fx=fc.getContext('2d');fx.fillStyle='#ef8427';fx.fillRect(0,0,512,512);
-      for(let i=0;i<900;i++){fx.fillStyle=`rgba(${205+rnd()*50|0},${115+rnd()*35|0},25,${.05+rnd()*.07})`;fx.beginPath();fx.arc(rnd()*512,rnd()*512,2+rnd()*9,0,7);fx.fill()}
-      fx.lineCap='round';for(let i=0;i<34;i++){const sx=(i+.5)*512/34+(rnd()-.5)*9,w=6+rnd()*12,len=170+rnd()*260,y0=rnd()*70;fx.strokeStyle='rgba(24,14,8,.92)';fx.lineWidth=w;fx.beginPath();fx.moveTo(sx,y0);fx.quadraticCurveTo(sx+(rnd()-.5)*24,y0+len/2,sx+(rnd()-.5)*18,y0+len);fx.stroke()}
-      for(let i=0;i<16;i++){const sx=rnd()*512;fx.strokeStyle='rgba(24,14,8,.75)';fx.lineWidth=3+rnd()*4;fx.beginPath();fx.moveTo(sx,rnd()*200);fx.lineTo(sx+(rnd()-.5)*30,300+rnd()*180);fx.stroke()}
-      const bt=new THREE.CanvasTexture(fc);bt.wrapS=bt.wrapT=THREE.RepeatWrapping;bt.colorSpace=THREE.SRGBColorSpace;
-      const bb=bt.clone();bb.center.set(.5,.5);bb.rotation=Math.PI/2;bb.repeat.set(2,3);bb.needsUpdate=true;
-      const bl=bt.clone();bl.center.set(.5,.5);bl.rotation=Math.PI/2;bl.repeat.set(2,1);bl.needsUpdate=true;
-      MAT.tigerBody=new THREE.MeshStandardMaterial({map:bb,roughness:.88});MAT.tigerLeg=new THREE.MeshStandardMaterial({map:bl,roughness:.88});MAT.tigerPlain=new THREE.MeshStandardMaterial({map:bt,roughness:.88})}
-    const furB=MAT.tigerBody,furL=MAT.tigerLeg,furP=MAT.tigerPlain;
-    const tg=new THREE.Group(),tb=new THREE.Group();tg.add(tb);tb.scale.setScalar(.8);
-    const prof=[[.001,0],[.09,.03],[.145,.1],[.165,.22],[.15,.42],[.155,.58],[.185,.78],[.17,.92],[.1,1],[.001,1.03]].map(([a,b])=>new THREE.Vector2(a,b));
-    const torso=new THREE.Mesh(new THREE.LatheGeometry(prof,22),furB);torso.rotation.z=-Math.PI/2;torso.position.set(-.52,.6,0);torso.scale.set(1.08,1,.86);torso.castShadow=true;torso.receiveShadow=true;tb.add(torso);
-    const belly=M(sph(.14,16,12),cream,tb,-.05,.475,0,false);belly.scale.set(2.1,.62,.72);
-    rod(tb,new THREE.Vector3(.32,.64,0),new THREE.Vector3(.48,.7,0),.1,furP);
-    const head=new THREE.Group();head.position.set(.52,.72,0);tb.add(head);head.scale.setScalar(.78);
-    const hs=M(sph(.145,24,18),furP,head);hs.scale.set(1.02,1,1.04);
-    for(const sd of[-1,1]){M(sph(.075,14,10),furP,head,-.015,-.045,sd*.095).scale.set(1,.85,.55);
-      const e=M(sph(.055,12,10),furP,head,-.03,.125,sd*.088);e.scale.set(.45,1,1);
-      M(sph(.03,10,8),cream,head,-.012,.125,sd*.088,false).scale.set(.3,.75,.75);
-      M(sph(.026,10,8),cream,head,-.062,.125,sd*.088,false).scale.set(.3,.8,.8);
-      const rim=M(sph(.031,12,10),darkM,head,.122,.018,sd*.056,false);rim.scale.set(.4,1.2,.9);
-      const ey=M(sph(.026,12,10),new THREE.MeshStandardMaterial({color:0xc47b12,roughness:.15,emissive:0x4a2600,emissiveIntensity:.7}),head,.13,.02,sd*.056,false);ey.scale.set(.42,1.15,.85);M(sph(.008,6,5),EYEHI,head,.141,.034,sd*.05,false);
-      const cs=M(box(.012,.05,.014),darkM,head,.085,.108,sd*.042,false);cs.rotation.z=-.55;cs.rotation.x=sd*.25;
-      const ck=M(box(.01,.042,.012),darkM,head,.075,-.005,sd*.118,false);ck.rotation.x=sd*.75;ck.rotation.z=.3;
-      if(bow)M(sph(.022,8,6),std(0xff9a9a,{roughness:.9,transparent:true,opacity:.45}),head,.105,-.032,sd*.088,false).scale.set(.4,.6,1)}
-    {const f0=M(box(.012,.05,.014),darkM,head,.112,.092,0,false);f0.rotation.z=-.55}
-    M(rbox(.13,.09,.15,.035),MAT.white,head,.115,-.052,0);
-    M(rbox(.032,.034,.062,.012),std(0x8a4a3a,{roughness:.35}),head,.185,-.022,0);
-    M(sph(.045,12,10),cream,head,.1,-.095,0,false).scale.set(1,.6,1.1);
-    rod(head,new THREE.Vector3(.185,-.042,0),new THREE.Vector3(.165,-.078,0),.004,darkM);
-    for(const sd of[-1,1])for(const dy of[-.016,0,.016])rod(head,new THREE.Vector3(.16,-.05+dy,sd*.045),new THREE.Vector3(.205,-.042+dy*2.2,sd*.175),.0035,MAT.white);
-    if(bow){for(const sd of[-1,1]){const b=M(cyl(0,.05,.08,10),std(0xe7457a,{roughness:.5}),head,-.03,.155,sd*.04);b.rotation.x=sd*Math.PI/2}M(sph(.02,8,6),std(0xe7457a),head,-.03,.155,0)}
+  if(skin==='tiger'||skin==='tigress'){const bow=skin==='tigress',cream=furMat('cream',{plain:0xf5ebdd}),darkM=std(0x1e120c,{roughness:.8}),orange=furMat('head',{plain:0xe8782a});
+    const torsoM=furMat('torso',{axis:'y',belly:[1,0,0],freq:38,width:.7}),upM=furMat('legU',{axis:'y',freq:40,width:.78}),loM=furMat('legL',{axis:'y',freq:44,width:.86});
+    const tg=new THREE.Group(),tb=new THREE.Group();tg.add(tb);tb.scale.setScalar(.78);
+    // body: lathe along the spine (rear y=0 -> front y=1), haunch, waist, deep chest
+    const prof=[[.001,0],[.1,.025],[.158,.09],[.178,.2],[.17,.33],[.152,.47],[.16,.6],[.188,.74],[.195,.84],[.17,.94],[.1,1.01],[.001,1.04]].map(([a,b])=>new THREE.Vector2(a,b));
+    const torso=new THREE.Mesh(G_('tigT',()=>new THREE.LatheGeometry(prof,28)),torsoM);torso.rotation.z=-Math.PI/2;torso.position.set(-.52,.6,0);torso.scale.set(1.12,1,.92);torso.castShadow=true;torso.receiveShadow=true;tb.add(torso);
+    M(sph(.15,16,12),cream,tb,.36,.52,0,false).scale.set(.9,1,.95); // chest bib
+    const neck=M(sph(.15,16,12),orange,tb,.44,.68,0);neck.scale.set(1.05,1,1.02);
+    // head
+    const head=new THREE.Group();head.position.set(.6,.78,0);tb.add(head);
+    const hs=M(sph(.17,28,20),orange,head);hs.scale.set(.98,.9,1.05);
+    for(const sd of[-1,1]){
+      const ruff=M(sph(.1,14,10),cream,head,-.01,-.055,sd*.135);ruff.scale.set(.85,1,.62);
+      const tuft=M(sph(.06,10,8),cream,head,-.04,-.1,sd*.175);tuft.scale.set(.9,.7,.5);
+      const pad=M(sph(.062,16,12),cream,head,.125,-.06,sd*.05);pad.scale.set(.85,.78,.95);
+      const ear=M(sph(.058,14,10),orange,head,-.04,.14,sd*.11);ear.scale.set(.42,1,1.05);ear.rotation.x=sd*.35;
+      M(sph(.034,10,8),cream,head,-.03,.14,sd*.105,false).scale.set(.35,.8,.8);
+      
+      M(sph(.026,10,8),cream,head,.125,.075,sd*.062,false).scale.set(.45,.6,1.2);
+      const ew=M(sph(.034,14,10),MAT.white,head,.138,.03,sd*.064,false);ew.scale.set(.5,.95,1.1);
+      const ey=M(sph(.026,14,10),new THREE.MeshStandardMaterial({color:0xd9901c,roughness:.12,emissive:0x5a3000,emissiveIntensity:.6}),head,.152,.03,sd*.064,false);ey.scale.set(.45,1,1);
+      M(sph(.013,8,6),darkM,head,.163,.03,sd*.064,false).scale.set(.4,1.3,.8);M(sph(.006,6,5),EYEHI,head,.166,.038,sd*.058,false);
+      for(const[y,r,l]of[[.0,.5,.07],[-.035,.25,.06]]){const st=M(rbox(.012,.016,l,.006),darkM,head,.06,y,sd*.162,false);st.rotation.x=sd*(1.4+r);st.rotation.y=sd*.25}
+      const brow=M(rbox(.01,.012,.05,.005),darkM,head,.15,.07,sd*.03,false);brow.rotation.x=sd*.5;brow.rotation.z=-.4;
+      for(const dy of[-.012,.006,.024])rod(head,new THREE.Vector3(.17,-.07+dy,sd*.06),new THREE.Vector3(.2,-.06+dy*2,sd*.21),.0028,MAT.white);
+      if(bow)M(sph(.022,8,6),std(0xff9a9a,{roughness:.9,transparent:true,opacity:.45}),head,.15,-.02,sd*.1,false).scale.set(.4,.6,1)}
+    for(const[z,h]of[[0,.06],[-.025,.045],[.025,.045]]){const fs=M(rbox(.012,h,.014,.006),darkM,head,.13,.115,z,false);fs.rotation.z=-.8}
+    M(sph(.045,12,10),cream,head,.12,-.12,0,false).scale.set(1,.6,1.05);
+    const nose=M(rbox(.04,.032,.06,.014),std(0xc98676,{roughness:.35}),head,.19,-.03,0);nose.rotation.z=-.25;
+    rod(head,new THREE.Vector3(.19,-.05,0),new THREE.Vector3(.18,-.085,0),.004,darkM);
+    for(const sd of[-1,1])rod(head,new THREE.Vector3(.18,-.085,0),new THREE.Vector3(.165,-.095,sd*.03),.004,darkM);
+    if(bow){for(const sd of[-1,1]){const b=M(sph(.05,12,10),std(0xe7457a,{roughness:.5}),head,-.02,.17,sd*.045);b.scale.set(.5,.75,1.1);b.rotation.x=sd*.5}M(sph(.022,8,6),std(0xe7457a),head,-.02,.17,0)}
+    // legs: thick forelegs, big paws; hind legs with haunch + hock
     const legs=[],knees=[],hands=[];
-    for(const[lx,lz,front]of[[.3,.11,1],[.3,-.11,1],[-.32,.115,0],[-.32,-.115,0]]){
-      const lp=new THREE.Group();lp.position.set(lx,.44,lz);tb.add(lp);
-      const upSub=new THREE.Group();upSub.rotation.z=front?.1:.5;lp.add(upSub);
-      if(front)M(sph(.085,14,10),furL,upSub,0,-.05,0).scale.set(1,.95,.75);
-      else M(sph(.105,16,12),furL,upSub,-.01,-.07,0).scale.set(1.15,1.45,.6);
-      M(limbGeo(.052,.038,.22),furL,upSub);
-      const kn=new THREE.Group();kn.position.y=-.22;upSub.add(kn);
-      const loSub=new THREE.Group();loSub.rotation.z=front?-.14:-.85;kn.add(loSub);
-      M(limbGeo(.036,.026,.2),furL,loSub);
-      const ft=new THREE.Group();ft.position.y=-.2;loSub.add(ft);ft.rotation.z=front?.04:.35;
-      M(rbox(.15,.055,.082,.024),furL,ft,.03,-.012,0);
-      for(const tz of[-.026,0,.026])M(sph(.021,8,6),cream,ft,.098,-.016,tz,false).scale.set(.8,.7,1);
+    for(const[lx,lz,front]of[[.32,.105,1],[.32,-.105,1],[-.34,.1,0],[-.34,-.1,0]]){
+      const lp=new THREE.Group();lp.position.set(lx,.46,lz);tb.add(lp);
+      const up=new THREE.Group();up.rotation.z=front?.06:.42;lp.add(up);
+      if(front)M(sph(.1,14,10),upM,up,-.01,.04,0).scale.set(1.05,1.5,.78);else M(sph(.14,16,12),upM,up,.0,.04,-Math.sign(lz)*.02).scale.set(1.25,1.45,.56);
+      M(limbGeo(front?.068:.07,front?.056:.05,.22),upM,up);
+      const kn=new THREE.Group();kn.position.y=-.22;up.add(kn);
+      const lo=new THREE.Group();lo.rotation.z=front?-.06:-.78;kn.add(lo);
+      M(limbGeo(front?.056:.048,front?.05:.042,.2),loM,lo);
+      const ft=new THREE.Group();ft.position.y=-.2;lo.add(ft);ft.rotation.z=front?0:.36;
+      M(sph(.075,14,10),cream,ft,.035,-.018,0).scale.set(1.35,.55,1.05);
+      for(const tz of[-.04,-.013,.013,.04])M(sph(.024,8,6),cream,ft,.12,-.02,tz,false).scale.set(.9,.7,.9);
       legs.push(lp);knees.push(kn);hands.push(ft)}
-    const tail=new THREE.Group();tail.position.set(-.5,.68,0);tb.add(tail);
-    {const d1=new THREE.Vector3(-.55,-.75,0).normalize(),d2=new THREE.Vector3(-.25,-.95,0).normalize();
-     const s1=M(cap(.036,.2),furL,tail,d1.x*.13,d1.y*.13,0);s1.rotation.z=Math.atan2(d1.y,d1.x)+Math.PI/2;
-     const j=new THREE.Vector3(d1.x*.26,d1.y*.26,0);const r1=M(cyl(.037,.037,.05,10),darkM,tail,j.x,j.y,0);r1.rotation.z=s1.rotation.z;
-     const s2=M(cap(.03,.18),furL,tail,j.x+d2.x*.11,j.y+d2.y*.11,0);s2.rotation.z=Math.atan2(d2.y,d2.x)+Math.PI/2;
-     M(sph(.038,10,8),darkM,tail,j.x+d2.x*.23,j.y+d2.y*.23,0)}
+    // tail: smooth tube, ringed, black tip
+    const tail=new THREE.Group();tail.position.set(-.5,.7,0);tb.add(tail);
+    {const tm=MC.get('tailM')||(()=>{const c=document.createElement('canvas');c.width=256;c.height=8;const x=c.getContext('2d');x.fillStyle='#e8782a';x.fillRect(0,0,256,8);x.fillStyle='#1e120c';for(let i=0;i<7;i++)x.fillRect(40+i*26,0,9,8);x.fillRect(222,0,34,8);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshStandardMaterial({map:t,roughness:.85});MC.set('tailM',m);return m})();
+     const cv=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(-.14,-.08,0),new THREE.Vector3(-.26,-.3,0),new THREE.Vector3(-.3,-.46,.02),new THREE.Vector3(-.38,-.52,.04)]);
+     const tube=new THREE.Mesh(G_('tigTail',()=>{const g=new THREE.TubeGeometry(cv,24,.032,10,false);const pos=g.attributes.position,uv=g.attributes.uv;return g}),tm);tube.castShadow=true;tail.add(tube);M(sph(.034,10,8),darkM,tail,-.38,-.52,.04)}
     p={g:tg,b:tb,legs,arms:[],knees,elbows:[],hands,head,torso,hip:torso,quad:true,tail}}
   else if(skin==='reunions'){p=mkPerson({shirt:MAT.reunion,pants:0xf2efe8,hair:0x3a2416,blush:true});
     M(cyl(.23,.23,.014,24),MAT.straw,p.head,0,.115,0);M(cyl(.14,.15,.09,20),MAT.straw,p.head,0,.16,0);M(cyl(.152,.152,.03,20),std(0x111111),p.head,0,.13,0);M(box(.02,.1,.04),std(0x111),p.b,.082,.7,0)}
