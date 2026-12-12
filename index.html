@@ -124,8 +124,7 @@ body:not(.playing) #club{display:none}
 .credrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .credrow .cred{margin:0}
 #t1 .tl,#t1 .tl2{display:block;width:max-content;background:linear-gradient(95deg,#ffd37a 0%,var(--o2) 38%,var(--p) 100%);background-size:6.2em 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic;font-weight:900;padding-right:.08em;margin-left:-.03em}
-#titleSound{min-height:40px;padding:8px 14px;font-size:13px;flex:none}
-#titleSound::after{content:''}
+#titleSound::after{display:none}
 .lede{font:italic 500 clamp(17px,2vw,21px)/1.4 var(--serif);max-width:52ch;margin:-6px 0 0;text-shadow:0 1px 6px #000c}
 .notice{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);background:#000;border:1px solid #222;max-width:900px}
 .notice h3{font:400 clamp(22px,2.4vw,28px)/1.15 var(--serif);margin:0;padding:16px 20px;border-right:1px solid #3a3a3a}
@@ -202,7 +201,8 @@ body.playing .ver{display:none}
 .topr .ver{position:static;height:42px;padding:0 16px!important;min-height:0!important;font-size:13.5px!important;line-height:1;border-width:1.5px}
 body.playing .topr{display:none}
 .ib.snd{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid var(--o2);background:rgba(12,10,9,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center}
-.ib.snd svg{transform:translateX(1px)}
+.ib.snd svg{display:block}
+.snd[aria-pressed=false] svg{transform:translateX(-1px)}
 .ib.snd svg{width:18px;height:18px}
 .snd .w{display:none}.snd[aria-pressed=true] .w{display:block}.snd[aria-pressed=true] .x{display:none}
 .kick{font:700 12.5px var(--sans);letter-spacing:.22em;white-space:nowrap;margin-bottom:-2px}
@@ -1419,7 +1419,7 @@ function showDead(){G.state='dead';const[t,qs]=DEATHS[G.death]||DEATHS.car;$('#d
 /* ---- title ---- */
 function renderChal(){const m=/[?&]c=(\d+)\.(\d+)\.(\d)/.exec(location.search);const el=$('#chal');if(!m||!el)return;const[d,sc,z]=[+m[1],+m[2],Math.min(5,+m[3])];
   el.innerHTML=d===dayNo?`🐯 A friend scored <b>${fmt(sc)}</b> on today’s road and reached ${ZONES[z].name}. Beat it.`:`🐯 A friend scored <b>${fmt(sc)}</b> on Daily #${d}. Today’s road is a new one.`;el.hidden=false}
-function renderTitle(){const st=stats();renderChal();$('#dn').textContent='#'+dayNo;
+function renderTitle(){const st=stats();renderChal();if(JUMP!=null){requestAnimationFrame(()=>{$('#playT').textContent='Start at lane '+JUMP;$('#playSub').textContent='Shortcut link · practice, doesn’t count'})}$('#dn').textContent='#'+dayNo;
   const done=st.todayDay===dayNo;$('#playT').textContent=done?'Replay today’s road':'Cross today’s road';$('#playSub').innerHTML=done?`Daily #${dayNo} · you scored ${fmt(st.today?.score||0)}`:`Daily #${dayNo} · same road for everyone`;
   pkRender();
   const zb=ZONES.reduce((a,z,i)=>st.bestRow>=z.at?i:a,0);const sk=st.last>=dayNo-1?(st.streak||0):0;
@@ -1452,8 +1452,13 @@ function pkTick(dt){if(!PK.r||G.state!=='title'||!PK.model)return;const cv=PK.r.
   PK.r.render(PK.scene,PK.cam)}
 
 function toTitle(){G.state='title';document.body.classList.remove('playing');$('#title').classList.add('on');$('#dead').classList.remove('on');$('#pause').classList.remove('on');$('#hud').classList.remove('on');resetRun('daily');G.camK=0;renderTitle()}
-function start(mode){au();if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();resetRun(mode);G.state='play';if(G.official){const st=stats();st.todayDay=dayNo;st.today={score:0,row:0,picks:[],zone:0,cc:0,death:'idle'};if(st.last===dayNo-1)st.streak=(st.streak||0)+1;else if(st.last!==dayNo)st.streak=1;st.last=dayNo;store.set('stats',st)}G.camK=G.camK||0;$('#title').classList.remove('on');$('#dead').classList.remove('on');$('#hud').classList.add('on');document.body.classList.add('playing');
-  setTimeout(()=>showLoc(0),400);setTimeout(()=>{if(G.state==='play'){walkPlay(0,4.95,1,.9);G.walkAt=G.runT}},700);setTimeout(()=>{if(G.state==='play'&&G.maxRow<6)toast('Carnegie built this lake so you’d row instead of tackle. The Shea docks came loose. Hop on.')},5200);if(G.mode==='daily'&&!G.official)toast('Replaying today’s road. Only your first run counts.');canvas.focus({preventScroll:true})}
+/* ?at=prospect | lake | poe | science | frist | nassau | <row>: practice run that starts partway up the road */
+const JUMP=(()=>{const a=(new URLSearchParams(location.search).get('at')||'').toLowerCase();if(!a)return null;if(/^\d+$/.test(a))return Math.max(0,+a);
+  const z={lake:0,poe:1,science:2,frist:3,nassau:4,'nassau-st':4,'nassau-hall':5,hall:5}[a];if(z!=null)return ZONES[z].at+1;if(a==='prospect'||a==='street'||a==='clubs')return fracRow(PROS_F)-8;return null})();
+function start(mode){if(JUMP!=null)mode='practice';au();if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();resetRun(mode);
+  if(JUMP!=null&&P){P.row=P.fr=P.tr=JUMP;P.t=1;P.x=0;P.ride=null;G.maxRow=JUMP;G.zone=zoneAt(JUMP);G.official=false;setTimeout(()=>{try{updHud()}catch{}},50)}
+  G.state='play';if(G.official){const st=stats();st.todayDay=dayNo;st.today={score:0,row:0,picks:[],zone:0,cc:0,death:'idle'};if(st.last===dayNo-1)st.streak=(st.streak||0)+1;else if(st.last!==dayNo)st.streak=1;st.last=dayNo;store.set('stats',st)}G.camK=G.camK||0;$('#title').classList.remove('on');$('#dead').classList.remove('on');$('#hud').classList.add('on');document.body.classList.add('playing');
+  setTimeout(()=>showLoc(G.zone),400);setTimeout(()=>{if(G.state==='play'){walkPlay(0,4.95,1,.9);G.walkAt=G.runT}},700);setTimeout(()=>{if(G.state==='play'&&G.maxRow<6)toast('Carnegie built this lake so you’d row instead of tackle. The Shea docks came loose. Hop on.')},5200);if(G.mode==='daily'&&!G.official)toast('Replaying today’s road. Only your first run counts.');canvas.focus({preventScroll:true})}
 $('#play').onclick=()=>start('daily');$('#prac').onclick=()=>start('practice');
 $('#again').onclick=()=>start(G.mode);$('#menu').onclick=toTitle;$('#quit').onclick=toTitle;
 $('#copy').onclick=shareRun;
