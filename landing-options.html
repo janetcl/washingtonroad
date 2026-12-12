@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Washington Road — Landing Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,600&family=Libre+Franklin:wght@400;600;700;800&family=Lora:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#111;color:#f4f1ea;font-family:"Libre Franklin",sans-serif}
+header{padding:28px 20px 8px;max-width:1180px;margin:0 auto}
+header h1{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(28px,4vw,44px);letter-spacing:.02em;margin:0 0 8px;text-transform:uppercase}
+header p{margin:0;color:#cbbfa8;max-width:70ch;line-height:1.5}
+#pickStatus{margin-top:14px;display:inline-block;padding:10px 16px;border:1.5px solid #f58025;border-radius:99px;font-weight:700;color:#ffb26b;background:#1c1206}
+main{max-width:1180px;margin:0 auto;padding:10px 20px 60px}
+.variant{margin-top:34px}
+.vhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.vhead .letter{font-family:Anton,sans-serif;font-size:30px;color:#f58025}
+.vhead h2{margin:0;font-size:20px}
+.vhead p{margin:0;color:#cbbfa8;flex-basis:100%}
+.stage{position:relative;overflow:hidden;border-radius:6px;border:2px solid #2c2c2c;aspect-ratio:16/9.4;min-height:340px;background:#3a3f35 center/cover}
+.variant.picked .stage{border-color:#f58025;box-shadow:0 0 0 3px rgba(245,128,37,.35)}
+.pickBtn{margin-top:10px;background:#f58025;color:#16100a;border:0;border-radius:99px;padding:12px 22px;font:800 14px "Libre Franklin",sans-serif;cursor:pointer}
+.pickBtn:hover{background:#ffa04d}
+.variant.picked .pickBtn{background:#fff}
+.stats{display:flex;gap:26px}
+.stats .t{font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.stats .v{font-size:24px;font-weight:800;margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:10px;border:1.5px solid #f58025;border-radius:99px;padding:9px 18px;background:rgba(10,9,8,.72);color:#fff;font-weight:700;font-size:14px}
+.btn{display:inline-block;background:linear-gradient(180deg,#ff9a2e,#e85d04);color:#fff;border-radius:4px;padding:14px 20px;font-family:Anton,sans-serif;font-size:20px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;box-shadow:0 10px 26px rgba(160,60,0,.45)}
+.btn small{display:block;font-family:"Libre Franklin",sans-serif;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;opacity:.92;margin-top:4px}
+.btn.ghost{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.mini{font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.92)}
+.kick{display:flex;align-items:center;gap:14px;font-size:11.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
+.kick i{width:44px;height:3px;background:#f58025;display:block}
+.pickerMock{background:rgba(10,9,8,.78);border-top:4px solid #f58025;padding:14px;text-align:center;backdrop-filter:blur(8px)}
+.pickerMock .stageDisc{width:110px;height:110px;margin:6px auto;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ffb26b,#7a3c12 70%,#241608);border:2px solid #f58025;display:grid;place-items:center;font-family:Anton,sans-serif;font-size:15px;color:#fff;text-shadow:0 1px 4px #000}
+.pickerMock .nm{font-family:Anton,sans-serif;font-size:24px;text-transform:uppercase}
+.pickerMock .ds{font-size:12.5px;color:#e8dcc4;margin:2px 0 10px}
+.pickerMock .wear{display:inline-block;background:#f58025;color:#16100a;font-weight:800;font-size:13px;border-radius:99px;padding:8px 18px}
+
+/* A — refined current */
+.vA{background:url("scripts/shots/04-science-row.png") center/cover}
+.vA .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,8,0) 45%,rgba(10,8,8,.62))}
+.vA .in{position:absolute;inset:auto 0 0 0;display:grid;grid-template-columns:1fr 260px;gap:28px;padding:26px 32px;align-items:end}
+.vA h3{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(52px,7.5vw,104px);line-height:.92;margin:8px 0 10px;background:linear-gradient(180deg,#ffc46b,#ff9a2e 52%,#e85d04);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(58,22,2,.6)) drop-shadow(0 10px 24px rgba(20,8,2,.55))}
+.vA .lede{font-family:Lora,serif;font-style:italic;font-size:19px;margin:0 0 16px;text-shadow:0 2px 10px #000}
+.vA .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+
+/* B — cinematic poster */
+.vB{background:url("scripts/shots/07-nassau-hall.png") center 30%/cover}
+.vB .veil{position:absolute;inset:0;background:linear-gradient(200deg,rgba(8,6,10,.28),rgba(8,6,10,.82) 78%)}
+.vB .top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:18px 24px;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.vB .in{position:absolute;left:0;right:0;bottom:0;padding:26px 32px;display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.vB h3{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(60px,9vw,128px);line-height:.9;margin:0;color:#fff;text-transform:uppercase}
+.vB h3 em{font-style:normal;color:#f58025}
+.vB .lede{font-family:Lora,serif;font-style:italic;font-size:20px;max-width:34ch;margin:0 0 18px;color:#ffe9d2}
+.vB .chip{position:absolute;right:22px;bottom:118px}
+
+/* C — editorial split */
+.vC{display:grid;grid-template-columns:44% 56%;background:#141414}
+.vC .panel{background:#1b2a4a;padding:34px 36px;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+.vC .photo{background:url("scripts/shots/05-frist.png") center/cover;min-height:100%}
+.vC h3{font-family:Fraunces,serif;font-weight:900;font-size:clamp(44px,5.2vw,72px);line-height:1.02;margin:0;color:#f4ecd9}
+.vC h3 span{color:#f58025}
+.vC .rule{width:64px;height:5px;background:#f58025}
+.vC .lede{font-family:Fraunces,serif;font-style:italic;font-size:19px;color:#cdd8ee;margin:0}
+.vC .stats .v{font-family:Fraunces,serif;font-weight:900}
+.vC .btn{background:#f58025;box-shadow:none;border-radius:2px}
+.vC .btn.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px #8fa5c9;color:#dbe6f7}
+
+/* D — bold ticker */
+.vD{background:url("scripts/shots/06-nassau-street.png") center 35%/cover}
+.vD .veil{position:absolute;inset:0;background:rgba(10,8,8,.45)}
+.vD .in{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 34px}
+.vD h3{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(58px,10vw,140px);line-height:.88;margin:0;text-transform:uppercase;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.25);text-shadow:6px 6px 0 #e8540f}
+.vD .ticker{position:absolute;left:0;right:0;bottom:0;background:#f58025;color:#16100a;font-family:Anton,sans-serif;font-size:16px;letter-spacing:.06em;text-transform:uppercase;padding:10px 0;overflow:hidden;white-space:nowrap}
+.vD .ticker span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+.vD .cardRow{position:absolute;right:22px;bottom:64px;display:flex;gap:12px;align-items:center}
+@media(max-width:760px){.vA .in{grid-template-columns:1fr}.vC{grid-template-columns:1fr}.vC .photo{min-height:180px}.stage{aspect-ratio:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Washington Road — landing options</h1>
+<p>Four directions, same game underneath. Scroll through, then tap Pick under the one you like and tell me its letter. Backgrounds are real screenshots from the current build.</p>
+<span id="pickStatus">Nothing picked yet</span>
+</header>
+<main>
+
+<section class="variant" data-k="A">
+<div class="vhead"><span class="letter">A</span><h2>Refined current</h2><p>The live layout, polished: bigger stage, warmer buttons, no pillars. Safest change.</p></div>
+<div class="stage vA"><div class="veil"></div><div class="in">
+<div>
+<div class="kick"><span>Princeton, New Jersey</span><i></i><span>A crossing in six acts</span></div>
+<h3>Washington<br>Road</h3>
+<p class="lede">Lake Carnegie to Nassau Hall, sunset to sunrise. Dodge the professors.</p>
+<div class="row"><a class="btn" href="#" onclick="return false">Cross today’s road<small>Your first run counts</small></a><a class="btn ghost" href="#" onclick="return false">Practice<small>A new random road</small></a></div>
+<div class="stats"><div><div class="t">Best</div><div class="v">3,145</div></div><div><div class="t">Farthest</div><div class="v">Nassau Hall</div></div><div><div class="t">Streak</div><div class="v">1 day</div></div></div>
+</div>
+<div class="pickerMock"><div class="kick" style="font-size:10px">Choose your student</div><div class="stageDisc">FROSH</div><div class="nm">Frosh</div><div class="ds">Orange hoodie, big dreams</div><span class="wear">Wearing ✓</span></div>
+</div></div>
+<button class="pickBtn" data-pick="A">Pick A — Refined current</button>
+</section>
+
+<section class="variant" data-k="B">
+<div class="vhead"><span class="letter">B</span><h2>Cinematic poster</h2><p>One huge line of type over the scene. Stats and picker shrink to chips. Most dramatic, least UI.</p></div>
+<div class="stage vB"><div class="veil"></div>
+<div class="top"><span>Princeton, New Jersey</span><span>Est. 2019 remake</span></div>
+<div class="in">
+<div>
+<p class="lede">Lake Carnegie to Nassau Hall, sunset to sunrise.</p>
+<h3>Washington<br>Road<em>.</em></h3>
+</div>
+<div>
+<a class="btn" href="#" onclick="return false">Play today’s road<small>Daily crossing #42</small></a>
+<div class="stats" style="margin-top:16px"><div><div class="t">Best</div><div class="v">3,145</div></div><div><div class="t">Farthest</div><div class="v">Nassau Hall</div></div><div><div class="t">Sound</div><div class="v">Off</div></div></div>
+</div>
+</div>
+<span class="pill chip">Student: Frosh ›</span>
+</div>
+<button class="pickBtn" data-pick="B">Pick B — Cinematic poster</button>
+</section>
+
+<section class="variant" data-k="C">
+<div class="vhead"><span class="letter">C</span><h2>Editorial split</h2><p>Princeton navy panel with serif display type on the left, game photo filling the right. Calm and collegiate.</p></div>
+<div class="stage vC">
+<div class="panel">
+<div class="kick" style="color:#9db4d8"><span>Princeton, New Jersey</span><i></i><span>Est. 2019</span></div>
+<h3>Washington<br><span>Road</span></h3>
+<div class="rule"></div>
+<p class="lede">Lake Carnegie to Nassau Hall, sunset to sunrise. Dodge the professors.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="#" onclick="return false">Cross today’s road<small>Your first run counts</small></a><a class="btn ghost" href="#" onclick="return false">Practice</a></div>
+<div class="stats"><div><div class="t">Best</div><div class="v">3,145</div></div><div><div class="t">Farthest</div><div class="v">Nassau Hall</div></div><div><div class="t">Student</div><div class="v">Frosh ›</div></div></div>
+</div>
+<div class="photo"></div>
+</div>
+<button class="pickBtn" data-pick="C">Pick C — Editorial split</button>
+</section>
+
+<section class="variant" data-k="D">
+<div class="vhead"><span class="letter">D</span><h2>Bold ticker</h2><p>Giant stacked type with a hard orange shadow, zone ticker along the bottom. Loudest and most playful.</p></div>
+<div class="stage vD"><div class="veil"></div>
+<div class="in">
+<div class="kick" style="margin-bottom:12px"><span>Princeton, New Jersey</span><i></i><span>Classic mode · 2019</span></div>
+<h3>Washington<br>Road</h3>
+<p class="lede" style="font-family:Lora,serif;font-style:italic;font-size:20px;max-width:36ch;text-shadow:0 2px 10px #000">Sunset to sunrise. Six acts. One very patient road.</p>
+</div>
+<div class="cardRow"><span class="pill">Sound off</span><a class="btn" href="#" onclick="return false" style="font-size:18px;padding:12px 18px">Play<small>Daily #42</small></a></div>
+<div class="ticker"><span>Lake Carnegie → Poe Field → Science Row → Frist &amp; the Fountain → Nassau Street → Nassau Hall →&nbsp;</span></div>
+</div>
+<button class="pickBtn" data-pick="D">Pick D — Bold ticker</button>
+</section>
+
+</main>
+<script>
+var names={A:"Refined current",B:"Cinematic poster",C:"Editorial split",D:"Bold ticker"};
+function pick(k){localStorage.setItem("wrLandingPick",k);document.querySelectorAll(".variant").forEach(function(v){v.classList.toggle("picked",v.dataset.k===k)});document.getElementById("pickStatus").textContent="You picked "+k+" — "+names[k]+". Tell Muse: "+k;var b=document.querySelector("[data-pick='"+k+"']");if(b)b.scrollIntoView({behavior:"smooth",block:"center"})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-pick]");if(b)pick(b.dataset.pick)});
+document.addEventListener("keydown",function(e){var k=["1","2","3","4"][["1","2","3","4"].indexOf(e.key)];if(k)pick("ABCD"[["1","2","3","4"].indexOf(e.key)])});
+var prev=localStorage.getItem("wrLandingPick");if(prev&&names[prev])pick(prev);
+</script>
+</body>
+</html>

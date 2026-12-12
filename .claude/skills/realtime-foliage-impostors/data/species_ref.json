@@ -1,0 +1,629 @@
+{
+  "$comment": "Clean-room game-art species references: mature height ranges, crown shape/base, normalized 10-band crown-radius profiles (band 0 at ground, max radius 1.0; 0 = no crown in band), habit, seasonal phenology offsets (fraction of season relative to reference species), and autumn colour ramps. Verify against local reference photos for hero species.",
+  "species": {
+    "oak": {
+      "height_m": [
+        15,
+        25
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.2,
+        0.45
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0.7,
+        0.9,
+        0.99,
+        1.0,
+        0.99,
+        0.9,
+        0.7
+      ],
+      "habit": "marcescent",
+      "phenology_offsets": {
+        "leaf_out": 0.2,
+        "colour": 0.3,
+        "fall": 0.35
+      },
+      "autumn_ramp": [
+        "#3d5a1e",
+        "#8a7a2a",
+        "#9a5a25",
+        "#6b3a1c"
+      ]
+    },
+    "maple": {
+      "height_m": [
+        15,
+        25
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.2,
+        0.4
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0.7,
+        0.9,
+        0.99,
+        1.0,
+        0.99,
+        0.9,
+        0.7
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": -0.1,
+        "colour": -0.1,
+        "fall": 0.0
+      },
+      "autumn_ramp": [
+        "#3f6b1f",
+        "#d9b52a",
+        "#e07a1f",
+        "#b8321c"
+      ]
+    },
+    "birch": {
+      "height_m": [
+        12,
+        20
+      ],
+      "crown_shape": "Flame",
+      "crown_base_frac": [
+        0.15,
+        0.4
+      ],
+      "profile10": [
+        0,
+        0,
+        0.47,
+        0.85,
+        1.0,
+        1.0,
+        0.95,
+        0.85,
+        0.69,
+        0.47
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": -0.15,
+        "colour": -0.3,
+        "fall": 0.05
+      },
+      "autumn_ramp": [
+        "#5a7a26",
+        "#c9b437",
+        "#e3bf3a",
+        "#b98a2c"
+      ]
+    },
+    "beech": {
+      "height_m": [
+        20,
+        30
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.15,
+        0.4
+      ],
+      "profile10": [
+        0,
+        0,
+        0.33,
+        0.75,
+        0.92,
+        0.99,
+        1.0,
+        0.99,
+        0.9,
+        0.69
+      ],
+      "habit": "marcescent",
+      "phenology_offsets": {
+        "leaf_out": 0.1,
+        "colour": 0.25,
+        "fall": 0.3
+      },
+      "autumn_ramp": [
+        "#466b22",
+        "#c19a2e",
+        "#b8672a",
+        "#8a4a22"
+      ]
+    },
+    "ash": {
+      "height_m": [
+        15,
+        25
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.25,
+        0.5
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0.53,
+        0.84,
+        0.97,
+        1.0,
+        1.0,
+        0.92,
+        0.72
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": 0.3,
+        "colour": -0.15,
+        "fall": -0.35
+      },
+      "autumn_ramp": [
+        "#3f6420",
+        "#7f8a35",
+        "#b7a446"
+      ]
+    },
+    "aspen": {
+      "height_m": [
+        10,
+        20
+      ],
+      "crown_shape": "Flame",
+      "crown_base_frac": [
+        0.3,
+        0.55
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0,
+        0.78,
+        1.0,
+        1.0,
+        0.93,
+        0.78,
+        0.54
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": -0.15,
+        "colour": -0.1,
+        "fall": -0.1
+      },
+      "autumn_ramp": [
+        "#4d7524",
+        "#d8c235",
+        "#f0c428",
+        "#c9702a"
+      ]
+    },
+    "willow": {
+      "height_m": [
+        10,
+        18
+      ],
+      "crown_shape": "Hemispherical",
+      "crown_base_frac": [
+        0.05,
+        0.3
+      ],
+      "profile10": [
+        0,
+        0.63,
+        0.83,
+        0.94,
+        0.99,
+        1.0,
+        0.99,
+        0.94,
+        0.83,
+        0.63
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": -0.35,
+        "colour": 0.1,
+        "fall": 0.15
+      },
+      "autumn_ramp": [
+        "#5b7a35",
+        "#9d9a3f",
+        "#c8b04a"
+      ]
+    },
+    "elm": {
+      "height_m": [
+        15,
+        30
+      ],
+      "crown_shape": "InverseConical",
+      "crown_base_frac": [
+        0.25,
+        0.5
+      ],
+      "profile10": [
+        0,
+        0,
+        0.2,
+        0.38,
+        0.56,
+        0.75,
+        0.93,
+        1.0,
+        1.0,
+        0.94
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": 0.15,
+        "colour": 0.2,
+        "fall": 0.25
+      },
+      "autumn_ramp": [
+        "#466624",
+        "#a69a34",
+        "#d2b13a"
+      ]
+    },
+    "linden": {
+      "height_m": [
+        15,
+        30
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.15,
+        0.4
+      ],
+      "profile10": [
+        0,
+        0,
+        0.6,
+        0.92,
+        1.0,
+        1.0,
+        0.98,
+        0.92,
+        0.8,
+        0.6
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": 0.0,
+        "colour": 0.0,
+        "fall": 0.05
+      },
+      "autumn_ramp": [
+        "#3f6a22",
+        "#bfae36",
+        "#d8b43a"
+      ]
+    },
+    "chestnut": {
+      "height_m": [
+        15,
+        25
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.2,
+        0.45
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0.7,
+        0.9,
+        0.99,
+        1.0,
+        0.99,
+        0.9,
+        0.7
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": -0.3,
+        "colour": -0.35,
+        "fall": -0.3
+      },
+      "autumn_ramp": [
+        "#3d6420",
+        "#b39a2f",
+        "#a5552a",
+        "#6e3a1f"
+      ]
+    },
+    "cherry": {
+      "height_m": [
+        6,
+        15
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.2,
+        0.45
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0.7,
+        0.9,
+        0.99,
+        1.0,
+        0.99,
+        0.9,
+        0.7
+      ],
+      "habit": "deciduous",
+      "phenology_offsets": {
+        "leaf_out": -0.05,
+        "colour": 0.05,
+        "fall": 0.05
+      },
+      "autumn_ramp": [
+        "#3c5e20",
+        "#d08a2a",
+        "#c8401f",
+        "#8c1f1c"
+      ]
+    },
+    "pine": {
+      "height_m": [
+        15,
+        35
+      ],
+      "crown_shape": "Hemispherical",
+      "crown_base_frac": [
+        0.45,
+        0.75
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.6,
+        0.95,
+        1.0,
+        0.95,
+        0.75
+      ],
+      "habit": "evergreen_conifer",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "spruce": {
+      "height_m": [
+        20,
+        40
+      ],
+      "crown_shape": "Conical",
+      "crown_base_frac": [
+        0.0,
+        0.25
+      ],
+      "profile10": [
+        0.5,
+        1.0,
+        0.93,
+        0.82,
+        0.7,
+        0.57,
+        0.46,
+        0.35,
+        0.25,
+        0.17
+      ],
+      "habit": "evergreen_conifer",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "fir": {
+      "height_m": [
+        15,
+        40
+      ],
+      "crown_shape": "Conical",
+      "crown_base_frac": [
+        0.0,
+        0.25
+      ],
+      "profile10": [
+        0.5,
+        1.0,
+        0.93,
+        0.82,
+        0.7,
+        0.57,
+        0.46,
+        0.35,
+        0.25,
+        0.17
+      ],
+      "habit": "evergreen_conifer",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "larch": {
+      "height_m": [
+        15,
+        35
+      ],
+      "crown_shape": "Conical",
+      "crown_base_frac": [
+        0.1,
+        0.35
+      ],
+      "profile10": [
+        0.2,
+        0.75,
+        1.0,
+        0.95,
+        0.85,
+        0.72,
+        0.58,
+        0.44,
+        0.3,
+        0.12
+      ],
+      "habit": "deciduous_conifer",
+      "phenology_offsets": {
+        "leaf_out": -0.3,
+        "colour": 0.25,
+        "fall": 0.3
+      },
+      "autumn_ramp": [
+        "#5b8a3a",
+        "#b7b23e",
+        "#d9a531",
+        "#c07a2a"
+      ]
+    },
+    "cypress": {
+      "height_m": [
+        10,
+        25
+      ],
+      "crown_shape": "Flame",
+      "crown_base_frac": [
+        0.0,
+        0.15
+      ],
+      "profile10": [
+        0.31,
+        0.65,
+        0.87,
+        1.0,
+        1.0,
+        0.94,
+        0.84,
+        0.71,
+        0.55,
+        0.34
+      ],
+      "habit": "evergreen_conifer",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "redwood": {
+      "height_m": [
+        40,
+        90
+      ],
+      "crown_shape": "TaperedCylindrical",
+      "crown_base_frac": [
+        0.2,
+        0.5
+      ],
+      "profile10": [
+        0,
+        0,
+        1.0,
+        1.0,
+        0.92,
+        0.77,
+        0.62,
+        0.46,
+        0.31,
+        0.15
+      ],
+      "habit": "evergreen_conifer",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "palm": {
+      "height_m": [
+        8,
+        25
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.7,
+        0.9
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1.0,
+        0.99
+      ],
+      "habit": "palm",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "eucalyptus": {
+      "height_m": [
+        15,
+        45
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.3,
+        0.6
+      ],
+      "profile10": [
+        0,
+        0,
+        0,
+        0,
+        0.57,
+        0.89,
+        1.0,
+        1.0,
+        0.96,
+        0.77
+      ],
+      "habit": "evergreen_broadleaf",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    },
+    "olive": {
+      "height_m": [
+        4,
+        10
+      ],
+      "crown_shape": "Spherical",
+      "crown_base_frac": [
+        0.15,
+        0.4
+      ],
+      "profile10": [
+        0,
+        0,
+        0.5,
+        0.8,
+        0.94,
+        1.0,
+        1.0,
+        0.98,
+        0.88,
+        0.68
+      ],
+      "habit": "evergreen_broadleaf",
+      "phenology_offsets": null,
+      "autumn_ramp": null
+    }
+  }
+}
