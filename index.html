@@ -530,16 +530,42 @@ function mkPerson(o={}){
   const p={g,b,legs,arms,knees,elbows,hands,head,torso,hip};
   for(const a of arms)a.rotation.z=.04;for(const e of elbows)e.rotation.z=.18;
   return p}
-function walk(p,ph,amp=.55){const s=Math.sin(ph);p.legs[0].rotation.z=s*amp;p.legs[1].rotation.z=-s*amp;
+function walk(p,ph,amp=.55){const s=Math.sin(ph);
+  if(p.quad){p.legs.forEach((l,i)=>{const q=ph+((i===1||i===2)?Math.PI:0);l.rotation.z=Math.sin(q)*amp;p.knees[i].rotation.z=-Math.max(0,Math.sin(q+1.4))*amp*1.3-.05});p.b.position.y=Math.abs(Math.cos(ph))*.02;p.b.rotation.y=s*.04;p.b.rotation.x=Math.sin(ph*2)*.03;return}
+  p.legs[0].rotation.z=s*amp;p.legs[1].rotation.z=-s*amp;
   if(p.knees){p.knees[0].rotation.z=-Math.max(0,Math.sin(ph+1.4))*amp*1.5-.05;p.knees[1].rotation.z=-Math.max(0,Math.sin(ph+1.4+Math.PI))*amp*1.5-.05;p.elbows[0].rotation.z=.25+Math.max(0,s)*amp*.6;p.elbows[1].rotation.z=.25+Math.max(0,-s)*amp*.6}
   if(!p.noArmSwing){p.arms[0].rotation.z=-s*amp*.75;p.arms[1].rotation.z=s*amp*.75}p.b.position.y=Math.abs(Math.cos(ph))*.025;p.b.rotation.y=s*.08}
 function mkPlayer(skin){
-  let p;const tigerHead=(pp,bow)=>{for(const sd of[-1,1]){const e=M(sph(.06,12,10),MAT.tiger,pp.head,-.02,.13,sd*.09);e.scale.set(.5,1,1);M(sph(.035,10,8),std(0xf6d8c4),pp.head,-.005,.13,sd*.09,false).scale.set(.3,.8,.8)}
-    M(sph(.075,14,12),MAT.white,pp.head,.11,-.045,0).scale.set(.65,.62,1.15);M(sph(.024,8,6),std(0x2a1414,{roughness:.3}),pp.head,.165,-.01,0);
-    for(const sd of[-1,1])for(const dy of[-.01,.012])rod(pp.head,new THREE.Vector3(.15,-.04+dy,sd*.05),new THREE.Vector3(.17,-.03+dy*2,sd*.16),.003,MAT.white);
-    const tl=new THREE.Group();tl.position.set(-.1,.52,0);pp.b.add(tl);const t1=M(cap(.035,.26),MAT.tiger,tl,-.1,.06,0);t1.rotation.z=1.1;M(sph(.04,10,8),std(0x1a1210),tl,-.22,.12,0);pp.tail=tl;
-    if(bow){for(const sd of[-1,1]){const b=M(cyl(0,.05,.08,10),std(0xe7457a,{roughness:.5}),pp.head,-.03,.15,sd*.04);b.rotation.x=sd*Math.PI/2}M(sph(.02,8,6),std(0xe7457a),pp.head,-.03,.15,0)}};
-  if(skin==='tiger'||skin==='tigress'){p=mkPerson({shirt:MAT.tiger,pants:MAT.tiger,skin:MAT.tiger,shoe:0xf3efe6,hair:null,blush:skin==='tigress'});tigerHead(p,skin==='tigress')}
+  let p;
+  if(skin==='tiger'||skin==='tigress'){const bow=skin==='tigress',fur=MAT.tiger,cream=std(0xf6ead8,{roughness:.8});
+    const tg=new THREE.Group(),tb=new THREE.Group();tg.add(tb);tb.scale.setScalar(.8);
+    const torso=M(cap(.165,.5),fur,tb,-.02,.58,0);torso.rotation.z=Math.PI/2;torso.scale.set(1,1,.92);
+    M(sph(.175,18,14),fur,tb,.22,.6,0).scale.set(1.05,.95,.9);
+    M(sph(.17,18,14),fur,tb,-.26,.6,0).scale.set(1.05,.95,.92);
+    const belly=M(sph(.15,16,12),cream,tb,-.02,.5,0,false);belly.scale.set(1.7,.68,.78);
+    rod(tb,new THREE.Vector3(.3,.62,0),new THREE.Vector3(.47,.69,0),.095,fur);
+    const head=new THREE.Group();head.position.set(.5,.7,0);tb.add(head);head.scale.setScalar(.72);
+    const hs=M(sph(.145,24,18),fur,head);hs.scale.set(1.05,1,1);
+    for(const sd of[-1,1]){const e=M(sph(.06,12,10),fur,head,-.02,.13,sd*.09);e.scale.set(.5,1,1);M(sph(.034,10,8),cream,head,-.002,.13,sd*.09,false).scale.set(.3,.8,.8);
+      const ey=M(sph(.028,12,10),std(0x1e140e,{roughness:.08}),head,.128,.02,sd*.055,false);ey.scale.set(.45,1.15,.85);M(sph(.008,6,5),EYEHI,head,.14,.035,sd*.048,false);
+      for(const dy of[-.01,.012])rod(head,new THREE.Vector3(.15,-.04+dy,sd*.05),new THREE.Vector3(.17,-.03+dy*2,sd*.16),.003,MAT.white);
+      if(bow)M(sph(.022,8,6),std(0xff9a9a,{roughness:.9,transparent:true,opacity:.45}),head,.105,-.032,sd*.088,false).scale.set(.4,.6,1)}
+    M(sph(.075,14,12),MAT.white,head,.11,-.045,0).scale.set(.65,.62,1.15);M(sph(.024,8,6),std(0x2a1414,{roughness:.3}),head,.165,-.01,0);
+    rod(head,new THREE.Vector3(.16,-.028,0),new THREE.Vector3(.145,-.062,0),.004,std(0x2a1414,{roughness:.5}));
+    if(bow){for(const sd of[-1,1]){const b=M(cyl(0,.05,.08,10),std(0xe7457a,{roughness:.5}),head,-.03,.15,sd*.04);b.rotation.x=sd*Math.PI/2}M(sph(.02,8,6),std(0xe7457a),head,-.03,.15,0)}
+    const legs=[],knees=[],hands=[];
+    for(const[lx,lz,front]of[[.28,.105,1],[.28,-.105,1],[-.3,.11,0],[-.3,-.11,0]]){
+      const lp=new THREE.Group();lp.position.set(lx,.48,lz);tb.add(lp);
+      if(!front)M(sph(.1,14,10),fur,lp,0,-.05,0).scale.set(1.15,1.3,.62);
+      M(limbGeo(.048,.036,.22),fur,lp);
+      const kn=new THREE.Group();kn.position.y=-.22;lp.add(kn);M(limbGeo(.034,.026,.19),fur,kn);
+      const ft=new THREE.Group();ft.position.y=-.21;kn.add(ft);M(rbox(.14,.055,.075,.024),cream,ft,.025,-.01,0);
+      legs.push(lp);knees.push(kn);hands.push(ft)}
+    const tail=new THREE.Group();tail.position.set(-.47,.66,0);tb.add(tail);
+    const t1=M(cap(.032,.26),fur,tail,-.1,.07,0);t1.rotation.z=1.15;
+    const t2=M(cap(.026,.2),fur,tail,-.19,.2,0);t2.rotation.z=.5;
+    M(sph(.04,10,8),std(0x1a1210),tail,-.25,.31,0);
+    p={g:tg,b:tb,legs,arms:[],knees,elbows:[],hands,head,torso,hip:torso,quad:true,tail}}
   else if(skin==='reunions'){p=mkPerson({shirt:MAT.reunion,pants:0xf2efe8,hair:0x3a2416,blush:true});
     M(cyl(.23,.23,.014,24),MAT.straw,p.head,0,.115,0);M(cyl(.14,.15,.09,20),MAT.straw,p.head,0,.16,0);M(cyl(.152,.152,.03,20),std(0x111111),p.head,0,.13,0);M(box(.02,.1,.04),std(0x111),p.b,.082,.7,0)}
   else if(skin==='psafe'){p=mkPerson({shirt:0x1c2a4a,pants:0x141a2a,hair:0x2a1b14,shoe:0x111111,hairStyle:'short'});const navy=std(0x16213b,{roughness:.6});
@@ -1143,7 +1169,7 @@ function pkRender(){pkInit();const s=SKINS[PK.i];const un=skUn(s);
   if(!PK.r)return;if(PK.model)PK.scene.remove(PK.model.g);PK.model=mkPlayer(s.k);if(!un)PK.model.g.traverse(o=>{if(o.isMesh)o.material=LOCKM});PK.model.g.scale.setScalar(1.25);PK.scene.add(PK.model.g)}
 function pkTick(dt){if(!PK.r||G.state!=='title'||!PK.model)return;const cv=PK.r.domElement;const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(cv.width!==Math.round(w*PK.r.getPixelRatio())){PK.r.setSize(w,h,false);PK.cam.aspect=w/h;PK.cam.updateProjectionMatrix()}
   if(!PK.drag)PK.rot+=dt*.6;PK.pop=Math.max(0,(PK.pop||0)-dt*3);const m=PK.model;m.g.rotation.y=PK.rot;m.g.position.y=Math.sin(PK.pop*Math.PI)*.18;
-  const t=performance.now()/1000;m.arms[0].rotation.z=Math.sin(t*1.6)*.08;if(m.tail)m.tail.rotation.y=Math.sin(t*3)*.4;m.head.rotation.y=Math.sin(t*.7)*.25;
+  const t=performance.now()/1000;if(m.quad)m.legs.forEach((l,i)=>{l.rotation.z=Math.sin(t*3+((i===1||i===2)?Math.PI:0))*.16});else if(m.arms[0])m.arms[0].rotation.z=Math.sin(t*1.6)*.08;if(m.tail)m.tail.rotation.y=Math.sin(t*3)*.4;m.head.rotation.y=Math.sin(t*.7)*.25;
   PK.r.render(PK.scene,PK.cam)}
 
 function toTitle(){G.state='title';document.body.classList.remove('playing');$('#title').classList.add('on');$('#dead').classList.remove('on');$('#pause').classList.remove('on');$('#hud').classList.remove('on');resetRun('daily');G.camK=0;renderTitle()}
@@ -1236,7 +1262,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
       rig.g.position.set(x,top+arc+Math.sin(P.bump*Math.PI)*.12,-lerp(P.fr,P.tr,e));
       const sq=P.t<1?(P.t<.2?1-P.t*1.2:P.t>.85?1-(1-P.t)*.8:1.12):1+Math.sin(U.time.value*3.2)*.018;rig.g.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));
       let dr=P.face-rig.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));rig.g.rotation.y+=dr*Math.min(1,dt*22);
-      if(P.t<1){const k=Math.sin(P.t*Math.PI);rig.legs[0].rotation.z=.9*k;rig.legs[1].rotation.z=-.4*k;rig.knees[0].rotation.z=-1.1*k;rig.knees[1].rotation.z=-.7*k;rig.arms[0].rotation.z=-.9*k;rig.arms[1].rotation.z=.7*k;rig.elbows[0].rotation.z=.9*k}else{for(const l of[...rig.legs,...rig.knees,...rig.arms])l.rotation.z*=.7;for(const e of rig.elbows)e.rotation.z=lerp(e.rotation.z,.18,.3);rig.b.rotation.y=Math.sin(U.time.value*1.1)*.05}
+      if(P.t<1){const k=Math.sin(P.t*Math.PI);if(rig.quad){rig.legs[0].rotation.z=.75*k;rig.legs[1].rotation.z=.75*k;rig.legs[2].rotation.z=-.55*k;rig.legs[3].rotation.z=-.55*k;rig.knees.forEach(n=>n.rotation.z=-1.05*k)}else{rig.legs[0].rotation.z=.9*k;rig.legs[1].rotation.z=-.4*k;rig.knees[0].rotation.z=-1.1*k;rig.knees[1].rotation.z=-.7*k;rig.arms[0].rotation.z=-.9*k;rig.arms[1].rotation.z=.7*k;rig.elbows[0].rotation.z=.9*k}}else{for(const l of[...rig.legs,...rig.knees,...rig.arms])l.rotation.z*=.7;for(const e of rig.elbows)e.rotation.z=lerp(e.rotation.z,.18,.3);rig.b.rotation.y=Math.sin(U.time.value*1.1)*.05}
       if(rig.tail)rig.tail.rotation.x=Math.sin(U.time.value*4)*.3;
       /* collisions */
       if(G.state==='play'){const row=P.t<.5?P.fr:P.tr;const L=lanes.get(row);if(L&&(P.t>=1||Math.abs(P.t-.5)<.5)){for(const m of L.movers){if(m.kind==='shell')continue;if(Math.abs(m.x-x)<m.half+.24-(m.kind==='band'||m.kind==='tour'||m.kind==='tea'?.15:0)){die(m.kind,m);break}}}
