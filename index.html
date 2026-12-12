@@ -38,6 +38,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
 #hud.on{opacity:1}
+#jumpb{display:none;position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:76px;height:76px;border-radius:50%;border:2px solid var(--o2);background:rgba(12,10,9,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;pointer-events:auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 13px var(--disp);letter-spacing:.06em;text-transform:uppercase;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#jumpb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#jumpb:active{transform:scale(.92);background:var(--o)}
+@media(pointer:coarse){#jumpb{display:flex}}
 #score{font-size:clamp(46px,8vw,78px);text-shadow:0 3px 0 rgba(0,0,0,.3),0 0 30px rgba(0,0,0,.3)}
 #zl{margin-top:8px;display:grid;gap:6px;width:min(250px,52vw)}
 #zl .top{display:flex;gap:10px;align-items:baseline;text-shadow:0 1px 4px #000c}
@@ -259,6 +263,7 @@ body.playing .topr{display:none}
     <button class="ib" id="mute" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wav" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
     <button class="ib" id="pz" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
+  <button id="jumpb" aria-label="Jump in place"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Jump</span></button>
   <div id="map" class="mp" aria-hidden="true"><div class="cap">You are here</div></div>
 </div>
 <div id="club" aria-live="polite"></div>
@@ -278,7 +283,7 @@ body.playing .topr{display:none}
         <button class="btn alt" id="prac">Practice<small>A new random road</small></button>
       </div>
       <div class="cal" id="stats"></div>
-      <p class="cred">Arrows, WASD or swipe · A remake of our 2019 COS 426 project by Phillip Yoon, Ali Taylor &amp; Janet Lee</p>
+      <p class="cred">Arrows, WASD or swipe · Space to jump · A remake of our 2019 COS 426 project by Phillip Yoon, Ali Taylor &amp; Janet Lee</p>
     </div>
     <div class="pk" id="pk">
       <div class="eb pkk">Choose your student</div>
@@ -1361,7 +1366,7 @@ function resetRun(mode){
   for(let r=-10;r<0;r++){}
   ensurePlans(40);for(let r=-9;r<=26;r++)getLane(r);
   if(P)scene.remove(P.rig.g);const rig=mkPlayer(skin);scene.add(rig.g);
-  P={rig,x:0,row:0,fx:0,fr:0,tx:0,tr:0,t:1,dur:.12,face:Math.PI/2,queue:null,ride:null,rideOff:0,alive:true,vel:null,spin:null,bump:0,dy:0};
+  P={rig,x:0,row:0,fx:0,fr:0,tx:0,tr:0,t:1,dur:.12,face:Math.PI/2,queue:null,ride:null,rideOff:0,alive:true,vel:null,spin:null,bump:0,dy:0,jt:0,jh:0,hurdle:0};
   rig.g.rotation.y=P.face;
   if(G.charge){scene.remove(G.charge.o.g);G.charge=null}
   Object.assign(G,{seenArt:{},nextCharge:34,charge:null,mt:0,freeze:0,howled:0,cd:0,walkAt:-99,score:0,maxRow:0,picks:[],cc:0,combo:0,lastCC:-9,runT:0,idle:0,zone:0,death:null,ts:1,shake:0});
@@ -1381,9 +1386,10 @@ function updHud(){$('#score').textContent=fmt(G.score);const z=ZONES[G.zone];$('
 /* ---- movement ---- */
 const DIRS={up:[0,1,Math.PI/2],down:[0,-1,-Math.PI/2],left:[-1,0,Math.PI],right:[1,0,0]};
 function worldX(){if(P.t<1)return lerp(P.fx,P.tx,sm(P.t));return P.ride?P.ride.x+P.rideOff:P.x}
+function jump(){if(G.state!=='play'||!P.alive||P.t<1||P.jt>0)return;P.jt=1e-4;P.hurdle=0;SFX.hop();au()}
 function move(d){
   if(G.state!=='play'||!P.alive)return;
-  if(P.t<1){P.queue=d;return}
+  if(P.t<1||P.jt>0){P.queue=d;return}
   const[dx,dr,face]=DIRS[d];P.face=face;
   const cx=worldX();const tr=P.row+dr;let tx=cx+dx;
   const tL=getLane(tr);
@@ -1529,7 +1535,7 @@ addEventListener('keydown',e=>{if(e.repeat&&!KEYS[e.code])return;const k=KEYS[e.
   if(k&&G.state==='play'){e.preventDefault();move(k);return}
   if(G.state==='title'&&!e.repeat){if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();pkGo(-1);return}if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();pkGo(1);return}if(e.code==='Enter'&&document.activeElement===document.body){e.preventDefault();$('#play').click();return}}
   if((e.code==='Space'||e.code==='Enter')&&G.state==='dead'&&performance.now()-G.deadAt>1700){e.preventDefault();start(G.mode);return}
-  if(e.code==='Space'&&G.state==='play'){e.preventDefault();move('up');return}
+  if(e.code==='Space'&&G.state==='play'){e.preventDefault();jump();return}
   if((e.code==='Escape'||e.code==='KeyP')){if(G.state==='play')pause(true);else if(G.state==='paused')pause(false)}
   if(e.code==='KeyM'){au();setMute(!A.mute)}});
 const tps=new Map();
@@ -1537,6 +1543,7 @@ canvas.addEventListener('pointerdown',e=>{tps.set(e.pointerId,{x:e.clientX,y:e.c
 canvas.addEventListener('pointercancel',e=>tps.delete(e.pointerId));
 canvas.addEventListener('pointerup',e=>{const tp=tps.get(e.pointerId);if(!tp)return;tps.delete(e.pointerId);const dx=e.clientX-tp.x,dy=e.clientY-tp.y;if(G.state!=='play')return;
   if(Math.hypot(dx,dy)<22)move('up');else if(Math.abs(dx)>Math.abs(dy))move(dx>0?'right':'left');else move(dy>0?'down':'up')});
+{const jb=$('#jumpb');jb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jump()});jb.addEventListener('click',e=>e.preventDefault())}
 $('#dead').addEventListener('pointerup',e=>{if(e.target===$('#dead')&&performance.now()-G.deadAt>1700)start(G.mode)});
 
 /* ================= camera & resize ================= */
@@ -1597,16 +1604,17 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   if(P&&G.state!=='title'){const rig=P.rig;
     if(P.alive){if(P.t<1){if(P.fromRide){P.fx+=P.fromRide.speed*dt;P.tx+=P.fromRide.speed*dt}P.t=Math.min(1,P.t+dt/P.dur);if(P.t>=1)land()}
       else if(P.ride){if(Math.abs(P.ride.x+P.rideOff)>C+1.2){die('drift');}}
+      if(P.jt>0){P.jt+=dt/.52;if(P.jt>=1){P.jt=0;if(P.queue){const q=P.queue;P.queue=null;move(q)}}}P.jh=P.jt>0?Math.sin(P.jt*Math.PI)*1.05:0;
       if(G.state==='play'){G.idle+=rdt;const cdT=5.9+(G.idle-3.6)*1.35;if(G.idle>3.6&&!G.cd){G.cd=1;walkPlay(5.4,14.9,1.35,1)}if(G.idle<=3.6&&G.cd){G.cd=0;walkStop()}if(cdT>14.85)die('idle');if(P.row<G.maxRow-4)die('back')}
       const e=sm(P.t),x=worldX();const fL=getLane(P.fr),tLn=getLane(P.tr);const top=lerp(fL?fL.top:0,tLn?tLn.top:0,e)+((P.ride||(P.t<1&&P.fromRide))&&(!tLn||tLn.type==='water')?.06:0);
       const arc=P.t<1?Math.sin(P.t*Math.PI)*.42:0;P.bump=Math.max(0,P.bump-dt*6);
-      rig.g.position.set(x,top+arc+Math.sin(P.bump*Math.PI)*.12,-lerp(P.fr,P.tr,e));
+      rig.g.position.set(x,top+arc+P.jh+Math.sin(P.bump*Math.PI)*.12,-lerp(P.fr,P.tr,e));
       const sq=P.t<1?(P.t<.2?1-P.t*1.2:P.t>.85?1-(1-P.t)*.8:1.12):1+Math.sin(U.time.value*3.2)*.018;rig.g.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));
       let dr=P.face-rig.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));rig.g.rotation.y+=dr*Math.min(1,dt*22);
-      if(P.t<1){const k=Math.sin(P.t*Math.PI);if(rig.quad){rig.legs[0].rotation.z=.75*k;rig.legs[1].rotation.z=.75*k;rig.legs[2].rotation.z=-.55*k;rig.legs[3].rotation.z=-.55*k;rig.knees.forEach(n=>n.rotation.z=-1.05*k)}else{rig.legs[0].rotation.z=.9*k;rig.legs[1].rotation.z=-.4*k;rig.knees[0].rotation.z=-1.1*k;rig.knees[1].rotation.z=-.7*k;rig.arms[0].rotation.z=-.9*k;rig.arms[1].rotation.z=.7*k;rig.elbows[0].rotation.z=.9*k}}else{for(const l of[...rig.legs,...rig.knees,...rig.arms])l.rotation.z*=.7;for(const e of rig.elbows)e.rotation.z=lerp(e.rotation.z,.18,.3);rig.b.rotation.y=Math.sin(U.time.value*1.1)*.05}
+      if(P.t<1||P.jt>0){const k=P.t<1?Math.sin(P.t*Math.PI):Math.sin(P.jt*Math.PI);if(rig.quad){rig.legs[0].rotation.z=.75*k;rig.legs[1].rotation.z=.75*k;rig.legs[2].rotation.z=-.55*k;rig.legs[3].rotation.z=-.55*k;rig.knees.forEach(n=>n.rotation.z=-1.05*k)}else{rig.legs[0].rotation.z=.9*k;rig.legs[1].rotation.z=-.4*k;rig.knees[0].rotation.z=-1.1*k;rig.knees[1].rotation.z=-.7*k;rig.arms[0].rotation.z=-.9*k;rig.arms[1].rotation.z=.7*k;rig.elbows[0].rotation.z=.9*k}}else{for(const l of[...rig.legs,...rig.knees,...rig.arms])l.rotation.z*=.7;for(const e of rig.elbows)e.rotation.z=lerp(e.rotation.z,.18,.3);rig.b.rotation.y=Math.sin(U.time.value*1.1)*.05}
       if(rig.tail)rig.tail.rotation.x=Math.sin(U.time.value*4)*.3;
       /* collisions */
-      if(G.state==='play'){const row=P.t<.5?P.fr:P.tr;const L=lanes.get(row);if(L&&(P.t>=1||Math.abs(P.t-.5)<.5)){for(const m of L.movers){if(m.kind==='shell')continue;if(Math.abs(m.x-x)<m.half+.24-(m.kind==='band'||m.kind==='tour'||m.kind==='tea'?.15:0)){die(m.kind,m);break}}}
+      if(G.state==='play'){const row=P.t<.5?P.fr:P.tr;const L=lanes.get(row);if(L&&(P.t>=1||Math.abs(P.t-.5)<.5)){for(const m of L.movers){if(m.kind==='shell')continue;if(m.kind==='fox'&&P.jh>.28){if(!P.hurdle&&Math.abs(m.x-x)<m.half+.24){P.hurdle=1;G.cc++;G.score+=5;pop('Hurdled!',new THREE.Vector3(x,(L.top||0)+1.6,-row),'#ffc23d','Fox cleared · +5')}continue}if(Math.abs(m.x-x)<m.half+.24-(m.kind==='band'||m.kind==='tour'||m.kind==='tea'?.15:0)){die(m.kind,m);break}}}
         const w=G.idle>3.6;$('#warn').style.opacity=w?1:0;if(w){const ct=5.9+(G.idle-3.6)*1.35;let n=7;for(const[tt,k]of CD)if(ct>=tt)n=k;$('#wt').textContent=n;$('#ws').textContent='Walk sign is on. Move!'}}
       else $('#warn').style.opacity=0}
     else{$('#warn').style.opacity=0;
