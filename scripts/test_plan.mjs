@@ -10,7 +10,7 @@ let chromium;
 if (existsSync(PW + '/index.mjs')) ({ chromium } = await import(PW + '/index.mjs'));
 else ({ chromium } = createRequire(import.meta.url)(PW));
 
-const URL = 'http://localhost:8426/new/';
+const URL = 'http://localhost:8426/';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHOTS = path.join(HERE, 'shots');
 mkdirSync(SHOTS, { recursive: true });
@@ -27,6 +27,7 @@ const browser = await chromium.launch({
 function watch(page, label) {
   page.on('console', m => { if (m.type() === 'error') errors.push(`[${label} console] ${m.text()}`); });
   page.on('pageerror', e => errors.push(`[${label} pageerror] ${e.message}`));
+  page.on('response', r => { if (r.status() >= 400) errors.push(`[${label} http ${r.status()}] ${r.url()}`); });
 }
 async function boot(page) {
   await page.goto(URL, { waitUntil: 'load' });
@@ -47,7 +48,9 @@ const BOT = async ({ target, budgetMs }) => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const t0 = performance.now();
   const px = () => { const P = w.P; return P.ride ? P.ride.x + P.rideOff : P.x; };
-  const hopDone = async () => { for (let i = 0; i < 60 && w.P.t < 1 && G.state === 'play'; i++) await wait(10); };
+  // Always yield at least one timer tick: a rejected move leaves P.t at 1, and a loop of
+  // pure microtasks would starve the game loop and freeze the page.
+  const hopDone = async () => { await wait(16); for (let i = 0; i < 60 && w.P.t < 1 && G.state === 'play'; i++) await wait(10); };
   // Any non-shell mover within (half + margin) of x at any point in the next `horizon` seconds?
   const threat = (L, x, horizon, margin) => (L.movers || []).some(m => {
     if (m.kind === 'shell') return false;
@@ -65,8 +68,9 @@ const BOT = async ({ target, budgetMs }) => {
   };
   let waitedSince = performance.now();
   while (w.P.row < target) {
+    if (G.state === 'paused') return { status: 'paused', row: w.P.row };
     if (G.state !== 'play') return { status: 'dead', row: w.P.row, death: G.death };
-    if (performance.now() - t0 > budgetMs) return { status: 'timeout', row: w.P.row };
+    if (performance.now() - t0 > budgetMs) return { status: 'timeout', row: w.P.row, state: G.state };
     const cx = px(), row = w.P.row;
     const here = w.lanes.get(row), next = w.lanes.get(row + 1), prev = w.lanes.get(row - 1);
     const onWater = here && here.type === 'water';
@@ -90,12 +94,15 @@ const BOT = async ({ target, budgetMs }) => {
   return { status: 'ok', row: w.P.row };
 };
 
-let maxRow = 0; const deaths = []; let deadShot = false;
+let maxRow = 0; const deaths = []; let deadShot = false; let pageBroken = false;
 try {
   // ---------- Desktop ----------
   console.log('Desktop 1440x900');
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage(); watch(page, 'desktop');
+  page.on('crash', () => { pageBroken = true; errors.push(`[desktop crash] renderer crashed (about row ${maxRow})`); });
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Debugger.enable').catch(() => {});
   await boot(page);
   await shot(page, '01-title-desktop.png');
   await page.click('#play'); await sleep(2000);
@@ -107,10 +114,30 @@ try {
   let si = 0;
   while (si < stops.length && Date.now() < deadline) {
     const [row, name] = stops[si];
-    const r = await page.evaluate(BOT, { target: row, budgetMs: Math.max(1000, deadline - Date.now()) });
-    maxRow = Math.max(maxRow, r.row);
+    // Run the bot in short chunks so Node keeps control of the overall deadline.
+    let r;
+    do {
+      try {
+        r = await Promise.race([page.evaluate(BOT, { target: row, budgetMs: 5000 }),
+          sleep(30000).then(() => ({ status: 'hung', row: -1 }))]);
+      } catch (e) { r = { status: 'crashed', row: -1, err: e.message }; }
+      if (r.status === 'crashed') { pageBroken = true; errors.push(`[desktop] bot evaluate failed near row ${maxRow}: ${r.err}`); break; }
+      if (r.status === 'hung') {
+        // Main thread is stuck: pause the debugger and print the JS stack.
+        const stack = await Promise.race([
+          new Promise(res => { cdp.once('Debugger.paused', ev => res(ev.callFrames.slice(0, 8).map(f => `${f.functionName || '(anon)'} @ line ${f.location.lineNumber + 1}:${f.location.columnNumber + 1}`))); cdp.send('Debugger.pause').catch(() => {}); }),
+          sleep(10000).then(() => ['(could not pause: renderer unresponsive)'])]);
+        errors.push(`[desktop hang] page main thread stuck >30s at about row ${maxRow}; stack:\n    ` + stack.join('\n    '));
+        console.log('  bot evaluate hung >30s; stack:', stack);
+        pageBroken = true;
+        break;
+      }
+      maxRow = Math.max(maxRow, r.row);
+      if (r.status === 'timeout') console.log(`  ...row ${r.row} (state ${r.state}), target ${row}`);
+    } while (r.status === 'timeout' && Date.now() < deadline);
     if (r.status === 'ok') { await sleep(600); await shot(page, name); si++; continue; }
-    if (r.status === 'timeout') { console.log(`  bot timed out at row ${r.row}`); break; }
+    if (r.status === 'timeout' || r.status === 'hung' || r.status === 'crashed') { console.log(`  bot stopped (${r.status}) at row ${maxRow}`); break; }
+    if (r.status === 'paused') { console.log('  game paused itself; unpausing'); await page.keyboard.press('Escape'); continue; }
     deaths.push(`${r.death}@row${r.row}`);
     console.log(`  died (${r.death}) at row ${r.row}; restarting`);
     await page.waitForFunction(() => window.__wr.G.state === 'dead', null, { timeout: 8000 }).catch(() => {});
@@ -127,15 +154,23 @@ try {
   }
   console.log(`Bot: max row reached ${maxRow}; deaths: ${deaths.join(', ') || 'none'}`);
 
-  // Forced death screen
-  await page.evaluate(() => { const w = window.__wr; if (w.G.state !== 'play') w.start('practice'); });
+  // Forced death screen (on a fresh page if the bot's page hung or crashed)
+  let dpage = page, dctx = ctx;
+  if (pageBroken) {
+    await ctx.close().catch(() => {});
+    dctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    dpage = await dctx.newPage(); watch(dpage, 'desktop2');
+    await boot(dpage);
+  }
+  await dpage.evaluate(() => { const w = window.__wr; if (w.G.state !== 'play') w.start('practice'); });
   await sleep(1500);
-  await page.evaluate(() => window.__wr.die('prof'));
+  await dpage.evaluate(() => window.__wr.die('prof'));
   await sleep(2200);
-  await shot(page, '08-dead.png');
-  const dt = await page.evaluate(() => ({ dh: document.querySelector('#dh')?.textContent, dq: document.querySelector('#dq')?.textContent, share: document.querySelector('#share')?.textContent }));
+  await shot(dpage, '08-dead.png');
+  const dt = await dpage.evaluate(() => ({ dh: document.querySelector('#dh')?.textContent, dq: document.querySelector('#dq')?.textContent, share: document.querySelector('#share')?.textContent }));
   console.log('Death texts:', JSON.stringify(dt, null, 2));
-  await ctx.close();
+  await dctx.close();
+  if (!pageBroken) await ctx.close().catch(() => {});
 
   // ---------- Mobile ----------
   console.log('Mobile 390x844');

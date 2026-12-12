@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+  <title>Washington Road</title>
+  <link rel="icon" href="img/tiger.png" type="image/png">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <nav aria-label="Version" style="position:fixed;z-index:1000;left:50%;transform:translateX(-50%);top:12px;display:flex;padding:4px;border-radius:99px;background:rgba(18,10,30,.7);font:700 13px system-ui,sans-serif">
+    <a href="./" aria-current="page" style="color:#fff;text-decoration:none;padding:8px 14px;border-radius:99px;background:#e8701a">2019 original</a>
+    <a href="../" style="color:#fff;text-decoration:none;padding:8px 14px;border-radius:99px">2026 remake</a>
+  </nav>
+  <div id="intro">
+    <img src='img/introscreen.png' class="img-fluid intro-img">
+  </div>
+<div id="counter">0</div>
+
+<div id="end" class="text-center">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+        <h1>Final score: </h1>
+        <span id="counterFinal">0</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-12">
+        <button id="retry">Retry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script type="text/javascript" src="Three.js"></script>
+<script type="text/javascript" src="game.js"></script>
+<script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
+</body>
+</html>
