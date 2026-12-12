@@ -199,9 +199,9 @@ body.playing .ver{display:none}
 /* ---- polish pass: one type family, fewer boxes ---- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .topr{position:fixed;z-index:8;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
-.topr .ver{position:static;padding:8px 16px!important;min-height:40px!important;font-size:13.5px!important}
+.topr .ver{position:static;height:42px;padding:0 16px!important;min-height:0!important;font-size:13.5px!important;line-height:1;border-width:1.5px}
 body.playing .topr{display:none}
-.ib.snd{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(12,10,9,.6)}
+.ib.snd{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(12,10,9,.6);display:grid;place-items:center}
 .ib.snd svg{width:18px;height:18px}
 .snd .w{display:none}.snd[aria-pressed=true] .w{display:block}.snd[aria-pressed=true] .x{display:none}
 .kick{font:700 12.5px var(--sans);letter-spacing:.22em;white-space:nowrap;margin-bottom:-2px}
