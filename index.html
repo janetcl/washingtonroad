@@ -42,11 +42,16 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 #race{background:rgba(10,8,8,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);justify-content:center;align-items:center;z-index:20}
 .rin{width:min(560px,100%);display:grid;gap:16px;max-height:100%;overflow:auto;padding:4px 2px}
 .rtitle{font-size:clamp(40px,8vw,64px)}.rhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.rme{display:grid;gap:8px}#rname{font:700 20px var(--sans);background:rgba(255,255,255,.08);border:1.5px solid var(--rule);border-radius:6px;color:#fff;padding:10px 12px}#rname:focus{outline:none;border-color:var(--o2)}
+.rme{display:grid;gap:8px}
+.rstage{position:relative;height:clamp(230px,34vh,300px);border-radius:10px;overflow:hidden;background:radial-gradient(80% 70% at 50% 70%,rgba(245,128,37,.28),rgba(0,0,0,0) 70%),linear-gradient(180deg,#1b1512,#0e0b0a)}
+#rlc{position:absolute;inset:0;width:100%;height:100%;display:block}
+#rtags{position:absolute;inset:0;pointer-events:none}
+.rtag{position:absolute;transform:translate(-50%,0);display:grid;justify-items:center;gap:1px;white-space:nowrap;text-align:center}
+.rtag b{font:800 15px var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:rgba(10,10,12,.82);border:1.5px solid currentColor}
+.rtag small{font:600 11px var(--sans);color:rgba(255,255,255,.65)}.rtag.me b{background:currentColor}.rtag.me b span{color:#111}
+.rcnt{position:absolute;left:12px;top:10px}#rname{font:700 20px var(--sans);background:rgba(255,255,255,.08);border:1.5px solid var(--rule);border-radius:6px;color:#fff;padding:10px 12px}#rname:focus{outline:none;border-color:var(--o2)}
 .rskins{display:flex;gap:8px;flex-wrap:wrap}.rsk{display:flex;align-items:center;gap:8px;border:1.5px solid var(--rule);border-radius:99px;padding:5px 12px 5px 5px;background:rgba(12,10,9,.55);color:#fff;font:600 14px var(--sans)}
 .rsk i{width:26px;height:26px;border-radius:50%;display:block}.rsk[aria-pressed=true]{border-color:var(--o2);background:rgba(231,117,0,.22)}.rsk:disabled{opacity:.35}
-.rlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.rlist li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:6px;padding:8px 12px;font:600 16px var(--sans)}
-.rlist .dot{width:12px;height:12px;border-radius:50%;flex:none}.rlist .rs{opacity:.6;font-weight:500;font-size:14px}.rlist .tg{margin-left:auto;font:800 12px var(--disp);letter-spacing:.1em;text-transform:uppercase;opacity:.75}
 #rlast{background:#121212;border-radius:6px;padding:12px 14px;display:grid;gap:4px;font:600 15px var(--sans)}#rlast[hidden]{display:none}#rlast b{font:800 18px var(--disp);letter-spacing:.04em;color:var(--o2)}
 #rstart[hidden]{display:none}#rstart:disabled{opacity:.45}.rv{display:grid;gap:12px}.rv[hidden]{display:none}
 .rjoin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
@@ -350,9 +355,9 @@ body.playing .topr{display:none}
     <div class="rjoin"><input id="rcode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Join code"><button class="btn alt" id="rjoin">Join<small>Enter their code</small></button></div></div>
   <div id="rv1" class="rv" hidden>
     <div class="rhead"><div><div class="rlab">Room code</div><div id="rcodeBig" class="d">-----</div></div><button class="pill" id="rlink">Copy invite link</button></div>
+    <div class="rstage"><canvas id="rlc"></canvas><div id="rtags"></div><div class="rlab rcnt" id="rcount">Players</div></div>
     <div class="rme"><label class="rlab" for="rname">Your name</label><input id="rname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name">
       <div class="rlab">Your student</div><div id="rskins" class="rskins"></div></div>
-    <div><div class="rlab" id="rcount">Players</div><ul id="rlist" class="rlist"></ul></div>
     <div id="rlast" hidden></div>
     <button class="btn" id="rstart" hidden>Start race<small id="rstartS">Everyone starts together</small></button>
   </div>
@@ -1611,9 +1616,33 @@ function rOnGuest(m){if(!m||typeof m!=='object')return;
   else if(m.t==='go'){RACE.seed=m.seed|0;RACE.racers=m.ids||[];rCountdown()}
   else if(m.t==='gone'){rDrop(m.id)}
   else if(m.t==='s'&&m.id){rState(m.id,m)}}
+const RL={r:null,scene:null,cam:null,ms:new Map()};
+function rlInit(){if(RL.r)return true;try{RL.r=new THREE.WebGLRenderer({canvas:$('#rlc'),alpha:true,antialias:true})}catch(e){return false}
+  RL.r.setPixelRatio(Math.min(2,devicePixelRatio));RL.r.toneMapping=THREE.ACESFilmicToneMapping;RL.r.outputColorSpace=THREE.SRGBColorSpace;RL.r.shadowMap.enabled=true;
+  RL.scene=new THREE.Scene();RL.cam=new THREE.PerspectiveCamera(26,1,.1,80);RL.scene.add(new THREE.HemisphereLight(0xffe2c8,0x3a2a30,1.35));
+  const k=new THREE.DirectionalLight(0xffc690,3);k.position.set(3,5,4);k.castShadow=true;k.shadow.mapSize.set(1024,1024);Object.assign(k.shadow.camera,{left:-6,right:6,top:4,bottom:-2});RL.scene.add(k);
+  const rim=new THREE.DirectionalLight(0x9ab8ff,2.2);rim.position.set(-3,3,-3);RL.scene.add(rim);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,8),new THREE.ShadowMaterial({opacity:.45}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;RL.scene.add(fl);return true}
+function rlSync(){if(!rlInit())return;const list=[...RACE.players.values()];const keep=new Set(list.map(p=>p.id));
+  for(const[id,m]of RL.ms)if(!keep.has(id)){RL.scene.remove(m.g);RL.ms.delete(id)}
+  for(const p of list){let m=RL.ms.get(p.id);if(m&&m.skin===p.skin)continue;if(m)RL.scene.remove(m.g);
+    const rig=mkPlayer(p.skin);const g=new THREE.Group();g.add(rig.g);const disc=new THREE.Mesh(new THREE.CircleGeometry(.36,32),new THREE.MeshBasicMaterial({color:new THREE.Color(p.col),transparent:true,opacity:.55}));disc.rotation.x=-Math.PI/2;disc.position.y=.005;g.add(disc);
+    rig.g.traverse(o=>{if(o.isMesh)o.castShadow=true});RL.scene.add(g);RL.ms.set(p.id,{g,rig,skin:p.skin,pop:m?1:.8,ph:Math.random()*6})}
+  rlTags()}
+function rlLayout(){const list=[...RACE.players.values()],n=list.length,gap=n>5?.95:1.15;list.forEach((p,i)=>{const m=RL.ms.get(p.id);if(m)m.tx=(i-(n-1)/2)*gap});
+  const cv=RL.r.domElement,w=cv.clientWidth||1,h=cv.clientHeight||1,asp=w/h;const span=Math.max(2.4,(n-1)*gap+1.2);const vf=Math.tan(13*Math.PI/180);const d=Math.max(span/(2*vf*asp),1.9/(2*vf))+.6;
+  RL.cam.position.set(0,1.25+d*.12,d);RL.cam.lookAt(0,.62,0);return list}
+function rlTags(){const list=[...RACE.players.values()];$('#rtags').innerHTML=list.map(p=>`<div class="rtag${p.id===RACE.me?' me':''}" data-id="${esc(p.id)}" style="color:${p.col}"><b><span>${esc(p.name)}</span></b><small>${p.id===RACE.me?'you · ':''}${esc((SKINS.find(s=>s.k===p.skin)||SKINS[0]).n)}${p.id==='host'?' · host':''}</small></div>`).join('')}
+function rlTick(dt){if(!RL.r||!$('#race').classList.contains('on')||$('#rv1').hidden)return;const cv=RL.r.domElement,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  if(cv.width!==Math.round(w*RL.r.getPixelRatio())||cv.height!==Math.round(h*RL.r.getPixelRatio())){RL.r.setSize(w,h,false);RL.cam.aspect=w/h;RL.cam.updateProjectionMatrix()}
+  rlLayout();const t=performance.now()/1000;const v=new THREE.Vector3();
+  for(const[id,m]of RL.ms){m.g.position.x=damp(m.g.position.x,m.tx??0,8,dt);m.pop=Math.max(0,m.pop-dt*2.2);m.g.position.y=Math.sin(m.pop*Math.PI)*.25;
+    m.rig.g.rotation.y=-Math.PI/2+Math.sin(t*.6+m.ph)*.35;const r=m.rig;if(r.quad)r.legs.forEach((l,i)=>{l.rotation.z=Math.sin(t*3+m.ph+((i===1||i===2)?Math.PI:0))*.12});else if(r.arms&&r.arms[0])r.arms[0].rotation.z=Math.sin(t*1.6+m.ph)*.1;if(r.head)r.head.rotation.y=Math.sin(t*.7+m.ph)*.25;if(r.tail)r.tail.rotation.y=Math.sin(t*3+m.ph)*.4;
+    const tg=$('#rtags').querySelector(`[data-id="${CSS.escape(id)}"]`);if(tg){v.set(m.g.position.x,0,.25).project(RL.cam);tg.style.left=((v.x*.5+.5)*w)+'px';tg.style.top=Math.min(h-40,(-v.y*.5+.5)*h+6)+'px'}}
+  RL.r.render(RL.scene,RL.cam)}
 function rLobby(){if($('#rv1').hidden&&!$('#race').classList.contains('on'))return;const list=[...RACE.players.values()];
   $('#rcount').textContent=`Players · ${list.length} of ${RMAX}`;
-  $('#rlist').innerHTML=list.map(p=>`<li><span class="dot" style="background:${p.col}"></span>${esc(p.name)}${p.id===RACE.me?' <span class="rs">(you)</span>':''} <span class="rs">· ${esc((SKINS.find(s=>s.k===p.skin)||SKINS[0]).n)}</span><span class="tg">${p.id==='host'?'Host':''}${RACE.inRace&&p.alive&&RACE.racers.includes(p.id)?' · running':''}</span></li>`).join('');
+  rlSync();
   $('#rskins').innerHTML=SKINS.map(s=>`<button class="rsk" data-k="${s.k}" aria-pressed="${s.k===skin}" ${skUn(s)?'':'disabled title="Locked"'}><i style="background:${s.c}"></i>${esc(s.n)}</button>`).join('');
   const L=RACE.last;$('#rlast').hidden=!L;if(L)$('#rlast').innerHTML='<b>LAST RACE</b>'+L.map((r,i)=>`<div>${i+1}. ${esc(r.name)} · ${r.fin?'reached Nassau Hall':r.max+' lanes'}</div>`).join('');
   const st=$('#rstart');st.hidden=!RACE.host;if(RACE.host){const n=list.length;st.disabled=n<2||RACE.inRace;$('#rstartS').textContent=RACE.inRace?'Waiting for everyone to finish the current race…':n<2?'Waiting for someone to join…':`${n} players · everyone starts together`}
@@ -1633,7 +1662,7 @@ function raceBegin(){RACE.on=true;RACE.ended=false;RACE.t0=performance.now();G.o
 function raceOff(){RACE.on=false;for(const p of RACE.players.values())if(p.ghost){scene.remove(p.ghost);p.ghost=null}$('#rbar').hidden=true;$('#rres').hidden=true;$('#again').firstChild.textContent='Run it back'}
 function rStand(){return RACE.racers.map(id=>RACE.players.get(id)).filter(Boolean).sort((a,b)=>(a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:0)||b.max-a.max||b.score-a.score)}
 function rRaceDone(){if(!RACE.inRace)return;RACE.inRace=false;RACE.last=rStand().map(p=>({name:p.name,max:p.max,fin:p.fin}));if(RACE.host)rPushRoster();rLobby()}
-function raceTick(dt){if(!RACE.peer)return;const me=RACE.players.get(RACE.me);
+function raceTick(dt){if(!RACE.peer)return;rlTick(dt);const me=RACE.players.get(RACE.me);
   if(RACE.on&&P&&me){if(G.maxRow>=FINISH&&!me.fin)me.fin=(performance.now()-RACE.t0)/1000;Object.assign(me,{row:P.t<1?lerp(P.fr,P.tr,sm(P.t)):P.row,x:worldX(),alive:P.alive,max:G.maxRow,score:G.score});
     RACE.sendT-=dt;if(RACE.sendT<=0){RACE.sendT=.09;const m={t:'s',r:+me.row.toFixed(2),x:+me.x.toFixed(2),a:me.alive,m:me.max,sc:me.score,f:me.fin};if(RACE.host)rBcast({...m,id:'host'});else rSendHost(m)}
     for(const p of RACE.players.values()){if(!p.ghost)continue;const L=lanes.get(Math.round(p.row));p.ghost.position.x=damp(p.ghost.position.x,p.x,14,dt);p.ghost.position.z=damp(p.ghost.position.z,-p.row,14,dt);p.ghost.position.y=damp(p.ghost.position.y,(L?L.top:0)+(p.alive?0:-.6),10,dt);p.ghost.visible=Math.abs(p.row-P.row)<40}
