@@ -996,7 +996,12 @@ function planLane(r){
       if(r>=1)for(let x=-C;x<=C;x++)if(R()<dens)bl.add(x);
       if(r===0)for(let x=-C;x<=C;x++)if(Math.abs(x)>=C-1&&R()<.5)bl.add(x);
       const free=COLS.filter(x=>!bl.has(x));const ok=free.filter(x=>reach.has(x));
-      if(ok.length<2){const c=pick(R,[...reach]);bl.delete(c);if(c+1<=C)bl.delete(c+1)}}
+      if(ok.length<2){const c=pick(R,[...reach]);bl.delete(c);if(c+1<=C)bl.delete(c+1)}
+      /* no dead ends: every patch you can stand on in the row below gets at least one way forward */
+      if(r>=1&&!p.median){const segs=[];let cur=[];for(const x of COLS){if(reach.has(x))cur.push(x);else if(cur.length){segs.push(cur);cur=[]}}if(cur.length)segs.push(cur);
+        for(const sg of segs)if(!sg.some(x=>!bl.has(x))){const mid=sg.filter(x=>Math.abs(x)<=3);const c=pick(R,mid.length?mid:sg);bl.delete(c)}
+        /* and no walls of 3+ trees across the visible middle */
+        for(let x=-3;x<=1;x++)if(bl.has(x)&&bl.has(x+1)&&bl.has(x+2))bl.delete(x+1)}}
     const kinds=p.median?{planter:3,lamp:1,hedge:2}:z===4?{aframe:3,table:3,planter:2,bike:2,lamp:1}:z===2?{tree:2.2,hedge:1.5,rock:1,bench:1.5,tea:.6,art:.8}:z>=3?{tree:2.5,hedge:1.6,bench:1.4,statue:.5,art:.9}:{tree:3.5,hedge:1.8,rock:1.2,bench:1.2,art:z>=1?.6:0};
     p.blocked=[...bl].map(x=>({x,k:wpick(R,kinds)}));
     {const fr=new Set(COLS.filter(x=>!bl.has(x))),nr=new Set();for(const x of fr)if(reach.has(x))for(const d of[-1,1])for(let y=x;fr.has(y);y+=d)nr.add(y);reach=nr}
@@ -1590,7 +1595,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
 (async()=>{try{await Promise.race([document.fonts.load('800 64px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))])}catch{}
   applyTod(0,true);toTitle();requestAnimationFrame(frame);
   setTimeout(()=>{const b=$('#boot');b.style.opacity=0;setTimeout(()=>b.remove(),600)},200);
-  window.__wr={get PROS(){return PROS},get plans(){return plans},G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard}})();
+  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard}})();
 </script>
 </body>
 </html>
