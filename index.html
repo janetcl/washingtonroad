@@ -1193,6 +1193,8 @@ const CLUBS=[ // [name, side (-1 west/south, 1 east/north), row offset from Pros
  ['Tiger Inn',1,12,'ti',4,'Tiger Inn. Princeton’s answer to Animal House. Someone is yelling “TI!” at a squirrel.'],
  ['Cottage Club',-1,13,'cottage',4,'Cottage. F. Scott Fitzgerald ate here. You’re on the guest list? Didn’t think so.'],
  ['Cap and Gown Club',-1,17,'cap',4,'Cap and Gown. The popular kids. Friends with everyone, including that goose.'],
+ ['Cannon Club',1,21,'cannon',4,'Cannon. There is a real cannon on the front lawn, aimed straight at Prospect. Do not stand in front of it.'],
+ ['Charter Club',1,25,'charter',4,'Charter. Sign-in, no bicker. A big Georgian house, a bigger Sunday brunch.'],
  ['Cloister Inn',1,17,'cloister',4,'Cloister. The floaters and boaters: crew, swim, sailing. The only hot tub on the Street.'],
 ];
 const PROS_F=.655;let PROS=fracRow(PROS_F);
@@ -1207,7 +1209,70 @@ function mkClub(st,d,side){const g=new THREE.Group();const f=-side;/* facade fac
   const rowWin=(w,y,step=.9,ww=.5,hh=.75,frame)=>{for(let z=-d/2+.55;z<d/2-.3;z+=step)win(fx(w),y,z,ww,hh,frame)};
   const gable=(w,len,h,mat)=>{const r=M(prism(w,h,len),mat,g);return r};
   let w=4;
-  if(st==='terrace'||st==='ti'){w=st==='ti'?4.4:4;const h=st==='ti'?3.2:3;
+  if(st==='ti'){/* Tiger Inn: Tudor revival. Sandstone ground floor, white stucco and brown half-timbering above, two street-facing gables with fan-arch timbers, spindled balcony over an arched oak door, slate-roofed porch wing */
+    w=4.4;const H0=1.3,H1=2.65,GH=1.5,tib=cm('tib',0x5b3424),tiw=cm('tiw',0xf4f1ea,{roughness:.7}),ss=cm('tiss',0xc6ac84),sl=cm('tisl',0x2b2f36),oak=cm('tioak',0x9a6532),hedge=cm('hedge',0x2f5526,{roughness:1});
+    const zA=-d/2,zB=d/2-1.45,mw=zB-zA,mz=(zA+zB)/2,gw=mw/2;
+    M(box(w,H0,mw),ss,g,0,H0/2,mz);M(box(w,H1-H0,mw),tiw,g,0,(H0+H1)/2,mz);
+    M(box(w+.1,.09,mw+.1),tib,g,0,H0+.02,mz);M(box(w+.34,.1,mw+.34),tib,g,0,H1,mz);
+    const arc=(r,a)=>G_(`tiarc${r},${a}`,()=>{const t=new THREE.TorusGeometry(r,.035,4,16,a);t.rotateY(-Math.PI/2);return t});
+    const slope=Math.atan2(GH,gw/2),bl=Math.hypot(gw/2,GH)+.12;
+    for(const zc of[zA+gw/2,zA+gw*1.5]){
+      const rf=M(prism(gw+.2,GH+.1,w),sl,g,0,H1,zc);rf.rotation.y=Math.PI/2;
+      const tri=M(prism(gw-.04,GH-.03,.05),tiw,g,fx(w,.02),H1+.03,zc,false);tri.rotation.y=Math.PI/2;
+      for(const s of[-1,1]){const b=M(box(.09,.12,bl),tib,g,fx(w,.06),H1+GH/2+.04,zc+s*gw/4,false);b.rotation.x=s*slope;
+        for(const rr of[gw*.32,gw*.5]){const a=M(arc(rr,slope*.93),tib,g,fx(w,.05),H1+.06,zc+s*(gw/2-.04),false);if(s>0)a.rotation.y=Math.PI}}
+      M(arc(gw*.2,Math.PI),tib,g,fx(w,.05),H1+.06,zc,false);M(box(.07,GH*.42,.07),tib,g,fx(w,.06),H1+GH*.21,zc,false);
+      win(fx(w,.07),H1+GH*.58,zc,.26,.3,tib);M(G_('tiarw',()=>{const c=new THREE.CylinderGeometry(.16,.16,.06,12,1,false,0,Math.PI);c.rotateZ(Math.PI/2);return c}),tib,g,fx(w,.05),H1+GH*.58+.15,zc,false);
+      M(cyl(.03,.06,.35,6),tib,g,fx(w,.06),H1+GH+.15,zc,false)}
+    // upper floor: posts, mid rail, leaded windows up top, X-braces with quatrefoils below
+    for(let z=zA+.08;z<=zB;z+=mw/9)M(box(.08,H1-H0,.08),tib,g,fx(w),(H0+H1)/2,z,false);
+    M(box(.08,.08,mw),tib,g,fx(w),H0+.58,mz,false);
+    const quat=G_('tiqf',()=>{const c=new THREE.CylinderGeometry(.09,.09,.05,10);c.rotateZ(Math.PI/2);return c});
+    for(const zc of[zA+gw/2,zA+gw*1.5]){for(const dz of[-.2,.2])win(fx(w,.01),H0+.95,zc+dz,.3,.5,tib);
+      const qz=zc+(zc<mz?-.55:.55);for(const s of[-1,1]){const b=M(box(.06,.07,.62),tib,g,fx(w,.01),H0+.3,qz,false);b.rotation.x=s*.55}
+      for(const[a,b]of[[0,.09],[0,-.09],[.09,0],[-.09,0]])M(quat,tib,g,fx(w,.03),H0+.3+a,qz+b,false)}
+    // balcony in the valley between the gables
+    const bz=zA+gw;M(box(.42,.07,.95),tib,g,fx(w,.2),H0+.12,bz,false);M(box(.42,.06,.95),tib,g,fx(w,.2),H0+.62,bz,false);
+    for(let k=0;k<7;k++)M(cyl(.025,.04,.44,6),k%2?tiw:tib,g,fx(w,.38),H0+.37,bz-.39+k*.13,false);
+    for(const s of[-1,1])M(box(.38,.06,.06),tib,g,fx(w,.2),H0+.37,bz+s*.46,false);
+    // arched oak door between two white columns, sandstone steps
+    M(box(.06,.85,.42),oak,g,fx(w,.01),.48,bz,false);M(G_('tidoor',()=>{const c=new THREE.CylinderGeometry(.21,.21,.06,14,1,false,0,Math.PI);c.rotateZ(Math.PI/2);return c}),oak,g,fx(w,.01),.9,bz,false);
+    for(const s of[-1,1])M(cyl(.065,.075,H0+.05,10),cm('ticol',0xeae4d6,{roughness:.5}),g,fx(w,.22),(H0+.05)/2,bz+s*.38);
+    for(let k=0;k<3;k++)M(box(.18,.1,.9),cm('tistep',0x8a4a3a),g,fx(w,.08+k*.16),.05+(2-k)*.1,bz);
+    // ground-floor leaded windows: a triple on one side, a bay on the other
+    for(const dz of[-.3,0,.3])win(fx(w),.72,zA+gw/2-.15+dz,.26,.62,tib);
+    M(box(.26,.78,.9),ss,g,fx(w,.12),.66,zA+gw*1.5+.15);for(const dz of[-.3,0,.3])win(fx(w,.26),.72,zA+gw*1.5+.15+dz,.24,.6,tib);
+    // the flags: Princeton orange, the Stars and Stripes, white
+    [[cm('tiflag',0xe77500),-.35],[null,0],[cm('tiwf',0xf2f2f2),.35]].forEach(([fm,dz])=>{const pg=new THREE.Group();pg.position.set(fx(w,.3),H0+.66,bz+dz*.6);pg.rotation.order='XZY';pg.rotation.z=-f*.6;pg.rotation.x=dz*1.4;g.add(pg);
+      M(cyl(.018,.018,1.05,5),cm('pole',0x2a2c2e,{metalness:.7}),pg,0,.52,0,false);
+      if(fm)M(box(.02,.34,.5),fm,pg,0,.85,dz>0?.27:-.27,false);else{const fz=.27*(dz>=0?1:1);for(let k=0;k<5;k++)M(box(.02,.068,.5),k%2?cm('usw',0xf2f2f2):cm('usr',0xb22234),pg,0,1.0-k*.068,fz,false);M(box(.025,.17,.22),cm('usb',0x2b3a67),pg,0,.95,fz-.13,false)}});
+    // porch wing with its big dark slate roof, a dormer and white columns
+    const wz=(zB+d/2)/2,ww=d/2-zB;M(box(w-.7,1.5,ww),ss,g,-f*.35,.75,wz);const hr=M(hip(w+.1,1.7,ww+.25),sl,g,-f*.1,1.5,wz);
+    M(box(.5,.45,.5),sl,g,f*(w/2-.9),2.15,wz-.1);const dr=M(prism(.6,.35,.6),sl,g,f*(w/2-.9),2.37,wz-.1);dr.rotation.y=Math.PI/2;win(f*(w/2-.64),2.15,wz-.1,.3,.3,tib);
+    for(const dz of[-.5,.05,.55])M(cyl(.06,.07,1.5,10),cm('ticol',0xeae4d6,{roughness:.5}),g,f*(w/2-.15),.75,wz+dz);
+    M(box(.5,1.9,.42),tiw,g,-f*.2,H1+.6,zB+.1);
+    // hedges along the front and a cornhole board on the lawn
+    for(let z=zA+.25;z<d/2-.1;z+=.42)if(Math.abs(z-bz)>.55){const hb=M(sph(.3,8,6),hedge,g,fx(w,.28),.2,z);hb.scale.set(.9,.75,1.1)}
+    const ch=M(box(.32,.03,.55),cm('corn',0xc89a62),g,fx(w,1.05),.1,zA+gw*1.5+.6);ch.rotation.z=f*.3;
+  }
+  else if(st==='cannon'){/* Cannon: plain Collegiate Gothic in local stone, crenellated entry bay, and the cannon on the lawn pointed at Prospect */
+    w=4.2;const h=3.2,cs=cm('cnst',0x8c8274),dk=cm('cnir',0x1b1c1e,{metalness:.6,roughness:.4});M(box(w,h,d),cs,g,0,h/2,0);const r=gable(w+.2,d+.1,1.9,slate);r.position.y=h;
+    M(box(.6,h+.5,1.4),cs,g,f*(w/2+.1),(h+.5)/2,0);for(const k of[-.5,-.1,.3])M(box(.64,.26,.2),cs,g,f*(w/2+.1),h+.63,k+.1);
+    M(box(.06,1.05,.56),cm('cndoor',0x4a2c18),g,fx(w,.41),.52,0,false);M(G_('cnarch',()=>{const c=new THREE.CylinderGeometry(.28,.28,.06,14,1,false,0,Math.PI);c.rotateZ(Math.PI/2);c.scale(1,.55,1);return c}),cm('cndoor',0x4a2c18),g,fx(w,.41),1.04,0,false);
+    win(fx(w,.41),2.2,0,.6,.75,lime);
+    for(const z of[-d/2+.6,-d/2+1.35,d/2-1.35,d/2-.6]){win(fx(w),1.1,z,.5,.8,lime);win(fx(w),2.4,z,.5,.6,lime)}
+    for(const z of[-d/2+.4,d/2-.4])M(box(.5,1.4,.5),cs,g,-f*.9,h+1.2,z);
+    const cn=new THREE.Group();cn.position.set(fx(w,1.15),0,-1.3);g.add(cn);const br=M(cyl(.07,.11,1,12),dk,cn,0,.34,0);br.rotation.z=f*Math.PI/2;
+    M(box(.5,.14,.28),cm('cnwood',0x3a2a1c),cn,-f*.1,.17,0);for(const s of[-1,1]){const wh=M(cyl(.17,.17,.05,12),dk,cn,-f*.1,.17,s*.17);wh.rotation.x=Math.PI/2}}
+  else if(st==='charter'){/* Charter: big Georgian house in stone with limestone trim, hipped slate roof, dormers, pedimented door */
+    w=4.4;const h=3.3,cs=cm('chst',0xb7a68a),lm=cm('chlm',0xe6dfcf);M(box(w,h,d),cs,g,0,h/2,0);M(box(w+.16,.2,d+.16),lm,g,0,h,0);M(box(w+.04,.12,d+.04),lm,g,0,1.65,0);M(hip(w+.3,1.5,d+.3),slate,g,0,h+.1,0);
+    for(const z of[-d/2+.08,d/2-.08])for(let y=.3;y<h;y+=.42)M(box(.1,.2,.28),lm,g,fx(w),y,z,false);
+    for(const z of[-1.75,-1,1,1.75]){win(fx(w),.95,z,.42,.85,white);win(fx(w),2.4,z,.42,.72,white)}
+    M(box(.06,1.15,.55),cm('chdoor',0x24392e),g,fx(w,.02),.58,0,false);for(const s of[-1,1])M(box(.1,1.3,.1),white,g,fx(w,.04),.65,s*.38,false);
+    const pd=M(prism(1,.35,.14),white,g,fx(w,.06),1.3,0,false);pd.rotation.y=Math.PI/2;win(fx(w),2.4,0,.6,.72,white);
+    for(const z of[-1.3,0,1.3]){M(box(.5,.5,.5),cs,g,f*(w/2-.45),h+.45,z);const dr=M(prism(.62,.3,.6),slate,g,f*(w/2-.45),h+.7,z);dr.rotation.y=Math.PI/2;win(f*(w/2-.19),h+.45,z,.26,.32,white)}
+    for(const z of[-d/2+.25,d/2-.25])M(box(.6,1.9,.4),MAT.brick,g,0,h+.95,z)}
+  else if(st==='terrace'||st==='ti'){w=st==='ti'?4.4:4;const h=st==='ti'?3.2:3;
     if(st==='ti'){M(box(w,1.3,d),stone,g,0,.65,0);M(box(w,h-1.3,d),stucco,g,0,1.3+(h-1.3)/2,0)}else M(box(w,h,d),stucco,g,0,h/2,0);
     const r=gable(w+.4,d+.3,2.2,slate);r.position.y=h;
     // half-timbering on the facade: posts, rail, diagonal braces
@@ -1246,7 +1311,11 @@ function mkClub(st,d,side){const g=new THREE.Group();const f=-side;/* facade fac
   else if(st==='cottage'){w=4.6;const h=3.4;M(box(w,h,d),brick,g,0,h/2,0);M(box(w+.06,.5,d+.06),lime,g,0,.25,0);M(box(w+.2,.22,d+.2),lime,g,0,h-.05,0);
     for(let z=-d/2+.2;z<d/2;z+=.36)M(box(.12,.3,.08),lime,g,f*(w/2+.02),h+.2,z,false);M(box(.12,.06,d),lime,g,f*(w/2+.02),h+.36,0,false);
     M(hip(w-.2,1.3,d-.2),slate,g,0,h,0);for(const z of[-d/2+.08,d/2-.08])for(let y=.6;y<h;y+=.5)M(box(.1,.22,.26),lime,g,fx(w),y,z,false);
-    rowWin(w,1.15,.75,.4,.8,lime);rowWin(w,2.5,.75,.4,.65,lime);M(box(.5,1.6,.8),lime,g,fx(w,.15),.8,0)}
+    for(const y of[1.15,2.5])for(let z=-d/2+.55;z<d/2-.3;z+=.75)if(Math.abs(z)>.45||y>2)win(fx(w),y,z,.4,y>2?.65:.8,lime);
+    /* Cottage's front door: a limestone Ionic porch with a balcony over it and an arched fanlight */
+    M(box(.06,1.1,.55),cm('ctdoor',0x2a1a12),g,fx(w,.01),.75,0,false);M(G_('ctfan',()=>{const c=new THREE.CylinderGeometry(.28,.28,.06,14,1,false,0,Math.PI);c.rotateZ(Math.PI/2);return c}),lime,g,fx(w,.02),1.3,0,false);
+    for(const s of[-1,1])M(cyl(.07,.08,1.55,12),lime,g,fx(w,.45),.78,s*.5);M(box(.6,.16,1.3),lime,g,fx(w,.3),1.63,0);
+    for(let z=-.55;z<=.56;z+=.137)M(box(.05,.22,.05),lime,g,fx(w,.55),1.82,z,false);M(box(.08,.05,1.2),lime,g,fx(w,.55),1.95,0,false)}
   else if(st==='cjl'){w=4.2;const h=3;M(box(w,h,d),cm('cjlb',0xcdb79a),g,0,h/2,0);M(box(w+.2,.2,d+.2),cm('cjlt',0xe8e2d6),g,0,h+.1,0);
     M(box(.08,h*.75,d*.7),phys(0x9ab8c8,{roughness:.05,metalness:.2,transparent:true,opacity:.85}),g,fx(w),h*.45,0,false);for(let z=-d*.35;z<=d*.35;z+=.5)M(box(.1,h*.75,.05),cm('mull',0x3a3a3a,{metalness:.6}),g,fx(w,.02),h*.45,z,false)}
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return{g,w}}
@@ -1813,7 +1882,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
 (async()=>{try{await Promise.race([document.fonts.load('800 64px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))])}catch{}
   applyTod(0,true);toTitle();requestAnimationFrame(frame);
   setTimeout(()=>{const b=$('#boot');b.style.opacity=0;setTimeout(()=>b.remove(),600)},200);
-  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard}})();
+  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard,mkClub}})();
 </script>
 </body>
 </html>
