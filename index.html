@@ -863,26 +863,16 @@ function mkLamp(){const g=new THREE.Group();M(cyl(.08,.1,.2,10),MAT.black,g,0,.1
   const pl=new THREE.Mesh(G_('glowP',()=>null),MAT.pool);pl.scale.setScalar(2.6);pl.position.y=.02;g.add(pl);return g}
 function mkStatue(){const g=new THREE.Group();M(box(.8,.3,.6),MAT.stone,g,0,.15,0);const b=M(cap(.16,.4),MAT.bronze,g,0,.48,0);b.rotation.z=Math.PI/2;M(sph(.15,14,12),MAT.bronze,g,.32,.62,0);for(const sd of[-1,1])M(cyl(.05,.05,.25,8),MAT.bronze,g,.2,.4,sd*.1);return g}
 const ART={
-  zodiac:['Circle of Animals','Ai Weiwei’s twelve bronze zodiac heads circled the fountain by Robertson Hall. Find your year.'],
+  fountain:['Fountain of Freedom','Outside Woody Woo, ringed by Ai Weiwei’s Circle of Animals: twelve bronze zodiac heads. Find your year.'],
   calder:['Five Disks: One Empty','Alexander Calder, outside Fine Hall. Mathematicians say it’s a proof. It is not.'],
   moore:['Oval with Points','Henry Moore. Rub the points for luck before your exam. Everyone does.'],
   picasso:['Head of a Woman','Picasso, by the Art Museum. She has seen every all-nighter.'],
   upstart:['Upstart II','Clement Meadmore. A steel beam that has had a long week.'],
   moses:['Moses','Tony Smith. Black steel, no tablets. It’s been parting crowds since 1968.']};
 const ZOD=['Rat','Ox','Tiger','Rabbit','Dragon','Snake','Horse','Goat','Monkey','Rooster','Dog','Pig'];
-function mkArt(L,r){const z=L.zone??L.p?.zone??2;const pool=z<=1?['upstart','calder']:z===2?['calder','upstart','zodiac']:z===3?['zodiac','zodiac','moses']:['moore','picasso','zodiac'];
+function mkArt(L,r){const z=L.zone??L.p?.zone??2;const pool=z<=1?['upstart','calder']:z===2?['calder','upstart']:z===3?['moses','moore','calder']:['moore','picasso','upstart'];
   const k=pool[(r()*pool.length)|0];L.art=k;const g=new THREE.Group();const br=MAT.bronze,stl=std(0x15161a,{roughness:.45,metalness:.6}),stone=MAT.stone;
-  if(k==='zodiac'){const a=ZOD[(r()*12)|0];L.artSub=a;M(cyl(.05,.05,.7,10),br,g,0,.35,0);M(cyl(.22,.26,.08,14),stone,g,0,.04,0);const h=new THREE.Group();h.position.y=.86;g.add(h);
-    const hd=M(sph(.2,16,12),br,h);hd.scale.set(1.1,1,.9);
-    if(a==='Ox'||a==='Goat'||a==='Dragon')for(const sd of[-1,1]){const hn=M(cyl(.012,.035,.3,8),br,h,-.02,.18,sd*.13);hn.rotation.x=sd*.7;hn.rotation.z=a==='Goat'?.6:0}
-    if(a==='Rabbit')for(const sd of[-1,1]){const e=M(cap(.035,.28),br,h,-.04,.28,sd*.07);e.rotation.x=sd*.15}
-    if(a==='Rat'||a==='Tiger'||a==='Monkey'||a==='Dog'||a==='Pig')for(const sd of[-1,1])M(sph(a==='Rat'?.08:.06,10,8),br,h,-.02,.15,sd*.15).scale.set(.4,1,1);
-    if(a==='Horse'||a==='Dragon'||a==='Dog'||a==='Goat'){const sn=M(cap(.09,.14),br,h,.2,-.04,0);sn.rotation.z=Math.PI/2}
-    if(a==='Pig')M(cyl(.07,.07,.06,12),br,h,.21,-.02,0).rotation.z=Math.PI/2;
-    if(a==='Rooster'){for(let i=0;i<3;i++)M(sph(.05,8,6),std(0xa8402a,{metalness:.4,roughness:.5}),h,.02-i*.07,.21,0);M(cyl(0,.05,.12,8),br,h,.24,0,0).rotation.z=-Math.PI/2}
-    if(a==='Snake'){const sn=M(G_('tor',()=>new THREE.TorusGeometry(.12,.04,8,16)),br,h,0,-.12,0);sn.rotation.x=Math.PI/2}
-    for(const sd of[-1,1])M(sph(.025,8,6),std(0x2a2420,{metalness:.5,roughness:.3}),h,.17,.05,sd*.08)}
-  else if(k==='calder'){for(const[x,zz]of[[-.3,-.25],[.3,-.2],[0,.3]]){const l=M(box(.04,1.2,.16),stl,g,x*.8,.55,zz*.8);l.rotation.x=zz>0?-.2:.15;l.rotation.z=-x*.4}
+  if(k==='calder'){for(const[x,zz]of[[-.3,-.25],[.3,-.2],[0,.3]]){const l=M(box(.04,1.2,.16),stl,g,x*.8,.55,zz*.8);l.rotation.x=zz>0?-.2:.15;l.rotation.z=-x*.4}
     for(const[x,y,zz,rr]of[[0,1.25,0,.22],[.25,1.05,.1,.15],[-.28,1.0,-.05,.17],[.1,1.45,-.1,.12]]){const d=M(cyl(rr,rr,.02,20),stl,g,x,y,zz);d.rotation.x=Math.PI/2;d.rotation.y=rr*5}
     const ring=M(G_('cring',()=>new THREE.TorusGeometry(.14,.02,6,20)),stl,g,-.15,1.4,.12)}
   else if(k==='moore'){M(box(.7,.3,.5),stone,g,0,.15,0);const o=M(G_('oval',()=>new THREE.TorusGeometry(.36,.16,14,28)),br,g,0,.78,0);o.scale.set(.85,1.2,.8);
@@ -891,6 +881,64 @@ function mkArt(L,r){const z=L.zone??L.p?.zone??2;const pool=z<=1?['upstart','cal
   else if(k==='upstart'){const b1=M(box(.22,1.4,.22),std(0x3a2a22,{roughness:.6,metalness:.5}),g,0,.7,0);b1.rotation.z=.25;const b2=M(box(.22,.9,.22),std(0x3a2a22,{roughness:.6,metalness:.5}),g,-.3,1.3,0);b2.rotation.z=-1.1;b2.rotation.x=.4}
   else{for(const[x,ry,h]of[[-.18,.3,1.3],[.18,-.3,1.3]]){const pl=M(box(.08,h,.6),stl,g,x,h/2,0);pl.rotation.y=ry}M(box(.7,.08,.5),stl,g,0,1.32,0).rotation.z=.15;M(box(.08,.4,.7),stl,g,0,1.6,0)}
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+/* Ai Weiwei's Circle of Animals / Zodiac Heads around James FitzGerald's Fountain of Freedom (Scudder Plaza, Robertson Hall).
+   Each head is sculpted from primitives facing local +x; they stand on bronze columns on the grid cells of a ring. */
+function mkZodHead(a,br,dk,hl){const h=new THREE.Group();
+  const S=(r,x,y,z,sx=1,sy=1,sz=1,m=br)=>{const o=M(sph(r,16,12),m,h,x,y,z);o.scale.set(sx,sy,sz);return o};
+  const both=f=>{for(const s of[-1,1])f(s)};const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const R_=(a,b,r,m=br)=>rod(h,V(...a),V(...b),r,m);
+  const cone=(r,l,x,y,z,rx=0,rz=0,m=br)=>{const o=M(G_('zc'+r+','+l,()=>new THREE.ConeGeometry(r,l,10)),m,h,x,y,z);o.rotation.x=rx;o.rotation.z=rz;return o};
+  const eyes=(x,y,z0,r=.026)=>both(s=>{S(r,x,y,s*z0,1,1,1,dk);S(r*1.5,x-.012,y+r*.95,s*z0,.9,.35,1.25)});
+  M(cyl(.09,.12,.2,14),br,h,-.06,-.2,0);const col=M(G_('zcol',()=>new THREE.TorusGeometry(.115,.035,8,22)),hl,h,-.06,-.29,0);col.rotation.x=Math.PI/2;
+  if(a==='Rat'){S(.15,0,0,0,1.15,.9,.95);cone(.085,.22,.19,-.03,0,0,-Math.PI/2);S(.026,.3,-.03,0,1,1,1,dk);both(s=>S(.085,-.05,.14,s*.1,.3,1,1));eyes(.1,.04,.07);
+    both(s=>{for(const k of[-1,1])R_([.25,-.04,s*.035],[.31,-.04+k*.03,s*.2],.005,hl)})}
+  else if(a==='Ox'){S(.19,0,.02,0,1,1,1.05);S(.13,.16,-.08,0,1,.8,1.15);both(s=>S(.024,.28,-.07,s*.06,1,1,1,dk));
+    both(s=>{R_([-.03,.13,s*.13],[-.02,.2,s*.3],.034,hl);R_([-.02,.2,s*.3],[.06,.34,s*.36],.022,hl);S(.06,-.05,.06,s*.2,.4,.6,1.4)});eyes(.11,.08,.12)}
+  else if(a==='Tiger'){S(.19,0,0,0,1,.95,1.05);S(.1,.15,-.06,0,1,.75,1.35);S(.034,.24,-.02,0,1,.7,1.3,dk);
+    both(s=>{S(.06,-.04,.16,s*.12,.4,1,1);S(.09,0,-.08,s*.15,.8,1,1);cone(.017,.07,.2,-.14,s*.04,0,Math.PI,hl)});
+    for(const y of[.09,.13,.17])M(box(.02,.012,y===.13?.08:.12),dk,h,.165,y,0);M(box(.02,.09,.012),dk,h,.168,.13,0);eyes(.13,.06,.08)}
+  else if(a==='Rabbit'){S(.15,0,0,0,1.15,.95,.9);S(.08,.14,-.05,0,1,.85,1.2);S(.02,.22,-.03,0,1,1,1,dk);
+    both(s=>{const e=M(cap(.04,.3),br,h,-.07,.3,s*.06);e.scale.set(.6,1,1);e.rotation.x=s*.18;e.rotation.z=.25});eyes(.08,.05,.11)}
+  else if(a==='Dragon'){S(.18,-.02,.04,0,1.1,.95,1);S(.12,.2,-.02,0,1.6,.7,.9);both(s=>S(.035,.36,.02,s*.05));
+    const jw=S(.09,.16,-.14,0,1.6,.4,.8);jw.rotation.z=-.2;for(const k of[-1,1])cone(.014,.06,.3,-.07,k*.04,0,Math.PI,hl);
+    both(s=>{R_([-.06,.18,s*.08],[-.16,.42,s*.14],.022,hl);R_([-.12,.32,s*.12],[-.03,.43,s*.2],.014,hl);R_([-.15,.4,s*.14],[-.26,.48,s*.17],.012,hl);
+      R_([.32,0,s*.06],[.42,-.05,s*.3],.008,hl);R_([.42,-.05,s*.3],[.38,-.22,s*.38],.007,hl)});
+    for(let k=0;k<5;k++)cone(.04,.16,-.14-k*.03,.12-k*.08,0,0,.9+k*.12);eyes(.12,.1,.11,.03)}
+  else if(a==='Snake'){S(.13,.04,0,0,1.5,.6,1.05);S(.1,-.08,-.04,0,1,.9,1);eyes(.1,.05,.08);R_([.24,-.03,0],[.33,-.04,0],.006,dk);both(s=>R_([.33,-.04,0],[.37,-.04,s*.03],.005,dk));
+    for(const[y,r]of[[-.16,.14],[-.25,.11]]){const t=M(G_('zsn'+r,()=>new THREE.TorusGeometry(r,.045,8,20)),br,h,-.04,y,0);t.rotation.x=Math.PI/2}}
+  else if(a==='Horse'){S(.13,0,.05,0,1,1.1,.85);const f=S(.1,.16,-.07,0,1.6,.9,.85);f.rotation.z=-.35;S(.09,.29,-.15,0,1,.85,.95);both(s=>{S(.018,.37,-.14,s*.04,1,1,1,dk);cone(.035,.13,-.04,.2,s*.07,s*.15,.15)});
+    for(let k=0;k<6;k++){const m=M(box(.05,.12,.03),hl,h,-.12-k*.012,.18-k*.07,0);m.rotation.z=.5}eyes(.05,.08,.1)}
+  else if(a==='Goat'){S(.15,0,0,0,1.1,.95,.9);S(.09,.15,-.07,0,1.3,.85,1);S(.02,.25,-.07,0,1,1,1,dk);cone(.03,.12,.12,-.2,0,0,Math.PI);
+    both(s=>{const t=M(G_('zram',()=>new THREE.TorusGeometry(.1,.034,8,18,Math.PI*1.6)),hl,h,-.05,.06,s*.17);t.rotation.z=-.6;S(.04,-.02,0,s*.15,.6,.5,1.5)});eyes(.08,.05,.1)}
+  else if(a==='Monkey'){S(.16,0,.02,0,1,1,1);S(.12,.07,-.02,0,.6,.9,1,hl);S(.07,.15,-.07,0,.9,.7,1.1);M(box(.05,.03,.18),br,h,.14,.07,0);
+    both(s=>{S(.06,-.01,.02,s*.17,.5,1,.4);S(.012,.21,-.06,s*.02,1,1,1,dk)});eyes(.14,.03,.05)}
+  else if(a==='Rooster'){S(.12,0,.02,0,1.1,1,.85);cone(.034,.12,.17,0,0,0,-Math.PI/2,hl);for(let k=0;k<5;k++)S(.04,-.08+k*.04,.14+Math.sin(k*1.3)*.025,0,1,1.3,.5,hl);
+    both(s=>S(.03,.1,-.1,s*.025,.6,1.4,.6));for(let k=0;k<6;k++){const c=cone(.04,.14,-.06,-.12,0,0,0);c.rotation.set(0,k*Math.PI/3,Math.PI*.85)}eyes(.06,.04,.08)}
+  else if(a==='Dog'){S(.15,0,.02,0,1.05,.95,.95);S(.08,.16,-.05,0,1.5,.8,.9);S(.03,.27,-.03,0,1,.8,1.2,dk);both(s=>{const e=S(.07,-.04,-.02,s*.16,.5,1.4,.4);e.rotation.x=-s*.25});eyes(.1,.06,.08)}
+  else{/* Pig */S(.17,0,0,0,1.05,.95,1.05);M(cyl(.07,.08,.1,14),br,h,.19,-.04,0).rotation.z=Math.PI/2;both(s=>{S(.016,.245,-.04,s*.03,1,1,1,dk);cone(.06,.12,.02,.16,s*.1,s*.5,-.6);S(.08,.06,-.1,s*.1,1,.7,1)});eyes(.12,.05,.09)}
+  return h}
+const FOUNT_RING=[[0,2],[1,2],[2,1],[2,0],[2,-1],[1,-2],[0,-2],[-1,-2],[-2,-1],[-2,0],[-2,1],[-1,2]]; // [x, row offset] clockwise from the far side
+function mkFountain(){const g=new THREE.Group();
+  const br=MC.get('zbr')||(MC.set('zbr',new THREE.MeshStandardMaterial({color:0x9a6a38,metalness:.92,roughness:.3})),MC.get('zbr')),
+    dk=MC.get('zbd')||(MC.set('zbd',new THREE.MeshStandardMaterial({color:0x2e2014,metalness:.7,roughness:.45})),MC.get('zbd')),
+    hl=MC.get('zbh')||(MC.set('zbh',new THREE.MeshStandardMaterial({color:0xc29455,metalness:.95,roughness:.22})),MC.get('zbh')),
+    pave=cm('pave',0xd8d2c4,{roughness:.9}),rim=cm('frim',0xbdb5a5,{roughness:.8}),fb=cm('fitz',0x6f5638,{metalness:.65,roughness:.5});
+  M(cyl(2.85,2.85,.05,48),pave,g,0,.025,0);
+  // the pool and FitzGerald's rising bronze
+  M(cyl(1.5,1.55,.3,40),rim,g,0,.15,0);M(cyl(1.38,1.38,.06,40),phys(0x3d7f95,{roughness:.04,metalness:.1,transmission:0,clearcoat:1}),g,0,.28,0);
+  /* FitzGerald's bronze: a rough, rising cluster of flame-like forms */
+  M(G_('fitzB',()=>noisy(new THREE.IcosahedronGeometry(.42,3),.28,3)),fb,g,0,.5,0).scale.set(1,.7,1);
+  for(let i=0;i<7;i++){const a=i*2.4,ht=1.1+((i*.37)%1)*.9,r=.09+((i*.53)%1)*.06,lean=.18+((i*.29)%1)*.2,x=Math.cos(a)*.18,z=Math.sin(a)*.18;
+    const m=M(G_('fitz'+i,()=>noisy(new THREE.CylinderGeometry(r*.35,r,ht,10,14),.22,7+i)),fb,g,x+Math.cos(a)*Math.sin(lean)*ht/2,.45+ht/2*Math.cos(lean),z+Math.sin(a)*Math.sin(lean)*ht/2);
+    m.rotation.order='YXZ';m.rotation.y=-a;m.rotation.z=-lean;m.rotation.y=0;m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(Math.cos(a)*Math.sin(lean),Math.cos(lean),Math.sin(a)*Math.sin(lean)))}
+  const jm=MC.get('jet')||(MC.set('jet',new THREE.MeshStandardMaterial({color:0xe8f6ff,emissive:0x9fd8ff,emissiveIntensity:.25,transparent:true,opacity:.55,roughness:.1,depthWrite:false})),MC.get('jet'));
+  const jet=G_('jet',()=>new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(1.32,.3,0),new THREE.Vector3(1.0,1.25,0),new THREE.Vector3(.35,.85,0)),16,.022,6,false));
+  for(let k=0;k<10;k++){const j=new THREE.Mesh(jet,jm);j.rotation.y=k*Math.PI/5+.3;g.add(j)}
+  // the twelve heads, each on its column, looking out at the crowd
+  FOUNT_RING.forEach(([x,dy],i)=>{const z=-dy,c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=Math.atan2(-z,x);g.add(c);
+    M(cyl(.2,.24,.12,16),rim,c,0,.06,0);M(cyl(.05,.065,1.2,12),br,c,0,.72,0);for(const y of[.2,1.28])M(cyl(.085,.085,.06,14),hl,c,0,y,0);
+    const hd=mkZodHead(ZOD[i],br,dk,hl);hd.position.y=1.62;hd.scale.setScalar(1.45);c.add(hd)});
+  g.traverse(o=>{if(o.isMesh){o.castShadow=o.material!==jm;o.receiveShadow=true}});return g}
 function mkPlanter(){const g=new THREE.Group();M(box(.7,.4,.7),std(0x7d7972,{roughness:.9}),g,0,.2,0);M(G_('plantG',()=>noisy(new THREE.IcosahedronGeometry(.36,2),.12,3)),std(0x528a3a),g,0,.55,0);return g}
 function mkGoose(){const g=new THREE.Group();const b=M(sph(.12,12,10),std(0x6b5a48),g,0,.05,0);b.scale.set(1.5,.8,1);rod(g,new THREE.Vector3(.12,.08,0),new THREE.Vector3(.2,.32,0),.025,std(0x111));M(sph(.04,8,6),std(0x111),g,.22,.34,0);M(box(.03,.025,.035),std(0xf2efe8),g,.2,.31,0,false);return g}
 
@@ -989,8 +1037,7 @@ const SHOPSTY={
 };
 function mkRobertson(d){const g=new THREE.Group();const w=5,h=4.2;M(box(w,h,d),std(0xeceae4,{roughness:.6}),g,0,h/2,0);M(box(w+1.2,.35,d+.6),std(0xf6f4ef),g,0,h+.1,0);
   for(let z=-d/2+.3;z<d/2;z+=.55)M(cyl(.09,.11,h,12),std(0xf8f6f0,{roughness:.4}),g,-w/2-.4,h/2,z);
-  const pool=M(box(2.4,.15,2.4),MAT.stone,g,-w/2-2.2,.07,0);M(box(2.1,.05,2.1),phys(0x2a5c6a,{roughness:.05,metalness:.1}),g,-w/2-2.2,.15,0);
-  M(G_('knot',()=>new THREE.TorusKnotGeometry(.45,.14,90,14,2,3)),MAT.bronze,g,-w/2-2.2,1,0);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
 function mkNassauHall(d){const g=new THREE.Group();const w=6,h=4.6;const f=winMat('gothic',0,d,h);M(box(w,h,d),[f,f,MAT.stone,MAT.stone,winMat('gothic',0,w,h),MAT.stone],g,0,h/2,0);
   const roof=M(G_('nhRoof'+d,()=>{const c=new THREE.CylinderGeometry(3.6,3.6,d+.2,3);c.rotateX(Math.PI/2);c.rotateZ(Math.PI/2);c.scale(1,.4,1);return c}),MAT.slate,g,0,h+.7,0);
   M(box(1.3,1.2,1.3),std(0xefe9dc),g,0,h+1.8,0);M(cyl(.55,.6,1.2,8),std(0xefe9dc),g,0,h+2.9,0);M(sph(.6,16,10),std(0x2e5a4a,{metalness:.6,roughness:.4}),g,0,h+3.5,0).scale.y=1.2;M(cyl(.02,.04,1,6),MAT.gold,g,0,h+4.4,0);
@@ -1037,8 +1084,8 @@ bladeMat.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.vertexShader='uniform float 
 const leafGeo=(()=>{const p=new THREE.PlaneGeometry(.11,.07);p.rotateX(-Math.PI/2);return p})();
 const leafMat=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide});
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_col=new THREE.Color();
-function grassField(r,n,top,x0=-9,x1=9){const im=new THREE.InstancedMesh(bladeGeo,bladeMat,n);const gc=[0x6aa443,0x7fb64e,0x5c9a3a,0x95bf58,0x74ac46,0xa6c060];
-  for(let i=0;i<n;i++){_e.set(0,r()*6.3,(r()-.5)*.4);_q.setFromEuler(_e);const s=.7+r()*.6;_m.compose(_v.set(lerp(x0,x1,r()),top,(r()-.5)*.96),_q,_s.set(s,s*(.7+r()*.7),s));im.setMatrixAt(i,_m);im.setColorAt(i,_col.set(gc[(r()*gc.length)|0]))}im.receiveShadow=true;return im}
+function grassField(r,n,top,x0=-9,x1=9,hole=null){const im=new THREE.InstancedMesh(bladeGeo,bladeMat,n);const gc=[0x6aa443,0x7fb64e,0x5c9a3a,0x95bf58,0x74ac46,0xa6c060];
+  for(let i=0;i<n;i++){_e.set(0,r()*6.3,(r()-.5)*.4);_q.setFromEuler(_e);let s=.7+r()*.6;const bx=lerp(x0,x1,r()),bz=(r()-.5)*.96;if(hole!=null&&bx*bx+(bz-hole)**2<8.3)s=0;_m.compose(_v.set(bx,top,bz),_q,_s.set(s,s*(.7+r()*.7),s));im.setMatrixAt(i,_m);im.setColorAt(i,_col.set(gc[(r()*gc.length)|0]))}im.receiveShadow=true;return im}
 function leafLitter(r,n,top){const im=new THREE.InstancedMesh(leafGeo,leafMat,n);const lc=[0xd9661c,0xb8361a,0xe8a12a,0x8a4a1a,0xc77a2a];
   for(let i=0;i<n;i++){_e.set((r()-.5)*.3,r()*6.3,(r()-.5)*.3);_q.setFromEuler(_e);_m.compose(_v.set((r()-.5)*24,top+.012,(r()-.5)*.95),_q,_s.set(1,1,1));im.setMatrixAt(i,_m);im.setColorAt(i,_col.set(lc[(r()*lc.length)|0]))}im.receiveShadow=true;return im}
 
@@ -1072,6 +1119,7 @@ function planLane(r){
   let type,gate=null,forced=null;
   if(r<=2)type='grass';
   else if(z>0&&r===Z.at){type='grass';gate=z;roadQ=[]}
+  else if(Math.abs(r-fracRow(FOUNT_F))<=3){type='grass';roadQ=[]}
   else if(roadQ.length){forced=roadQ.shift();type=forced.t}
   else if(PROS&&r===PROS){const d=R()<.5?1:-1;forced={t:'road',dir:d,wide:2,pros:1};type='road';roadQ=[{t:'road',dir:-d,wide:2,pros:1}]}
   else{const mix=PROS&&r>PROS+1&&r<=PROS+22?{grass:4,path:3,road:1.6}:PROS&&r>=PROS-8&&r<PROS-1?{grass:3.5,path:2.5,road:1.6}:{...Z.mix};
@@ -1085,7 +1133,7 @@ function planLane(r){
     type=type||wpick(R,mix);
     if(type==='road'){
       let n=+wpick(R,z===4?{1:1,2:2,3:2.5,4:2.5,5:1.5}:z===0?{1:2,2:2}:{1:2,2:3,3:2,4:1.2,5:.6});
-      const room=ZONES[z+1]?ZONES[z+1].at-1-r:99;n=Math.max(1,Math.min(n,room));
+      const FR=fracRow(FOUNT_F),room=Math.min(ZONES[z+1]?ZONES[z+1].at-1-r:99,r<FR-3?FR-3-r:99);n=Math.max(1,Math.min(n,room));
       const med=n>=4&&R()<.6,d=R()<.5?1:-1,h=Math.ceil(n/2);const q=[];
       for(let i=0;i<n;i++){if(med&&i===h)q.push({t:'grass',median:true});q.push({t:'road',dir:i<h?d:-d,wide:n})}
       forced=q.shift();roadQ=q}}
@@ -1103,10 +1151,11 @@ function planLane(r){
         for(const sg of segs)if(!sg.some(x=>!bl.has(x))){const mid=sg.filter(x=>Math.abs(x)<=3);const c=pick(R,mid.length?mid:sg);bl.delete(c)}
         /* and no walls of 3+ trees across the visible middle */
         for(let x=-3;x<=1;x++)if(bl.has(x)&&bl.has(x+1)&&bl.has(x+2))bl.delete(x+1)}}
+    const fdy=r-fracRow(FOUNT_F);if(Math.abs(fdy)<=3){bl.clear();p.fount=fdy;if(Math.abs(fdy)<=2){for(const[x,dy]of FOUNT_RING)if(dy===fdy)bl.add(x);if(Math.abs(fdy)<=1)for(let x=-1;x<=1;x++)bl.add(x)}}
     const kinds=p.median?{planter:3,lamp:1,hedge:2}:z===4?{aframe:3,table:3,planter:2,bike:2,lamp:1}:z===2?{tree:2.2,hedge:1.5,rock:1,bench:1.5,tea:.6,art:.8}:z>=3?{tree:2.5,hedge:1.6,bench:1.4,statue:.5,art:.9}:{tree:3.5,hedge:1.8,rock:1.2,bench:1.2,art:z>=1?.6:0};
-    p.blocked=[...bl].map(x=>({x,k:wpick(R,kinds)}));
+    p.blocked=[...bl].map(x=>({x,k:wpick(R,kinds)}));if(p.fount!=null&&Math.abs(p.fount)<=2)p.blocked=[...bl].map(x=>({x,k:p.fount===0&&x===0?'fount':'zb'}));
     {const fr=new Set(COLS.filter(x=>!bl.has(x))),nr=new Set();for(const x of fr)if(reach.has(x))for(const d of[-1,1])for(let y=x;fr.has(y);y+=d)nr.add(y);reach=nr}
-    if(r>8&&gate===null&&!p.median&&R()<.18+z*.03)p.movers.push({kind:'fox',x0:R()*60-30,speed:(R()<.5?-1:1)*(3+R()*1.4)*(1+diff*.3),span:60})}
+    if(r>8&&gate===null&&!p.median&&p.fount==null&&R()<.18+z*.03)p.movers.push({kind:'fox',x0:R()*60-30,speed:(R()<.5?-1:1)*(3+R()*1.4)*(1+diff*.3),span:60})}
   else{reach=new Set(COLS);
     if(type==='road'){p.dir=forced.dir;const sp=(1.9+R()*1.6)*(1+diff*.9)*(p.wide>=4?1.15:1);const n=2+(R()<.45+diff*.4?1:0)+(diff>.5&&R()<.4?1:0);const S=2*W+4;
       for(let i=0;i<n;i++){const k=wpick(R,ROADK[z]);const L=LEN[k];p.movers.push({kind:k,x0:i*S/n+R()*Math.max(0,S/n-L-2.4),speed:p.dir*sp*(k==='bus'||k==='truck'?.8:1),span:S,paint:pick(R,PAINTS)})}}
@@ -1141,7 +1190,7 @@ function buildLane(row){
   if(t==='grass'&&(p.gate!==null||(p.zone===4&&!p.median))){const b=laneBox(.03,-.7,[MAT.curb,MAT.curb,p.gate!==null?MAT.pavers:MAT.brick,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);L.top=.03;
     if(vr()<.5){const ll=leafLitter(vr,18,.03);L.g.add(ll);L.own.push(ll)}if(p.gate!==null)mkGate(L,p.gate)}
   else if(t==='grass'){const b=laneBox(0,-.7,[MAT.dirt,MAT.dirt,MAT.grass,MAT.dirt,MAT.dirt,MAT.dirt],row);L.g.add(b);L.own.push(b.geometry);
-    const gf=grassField(vr,p.median?380:620,0);L.g.add(gf);L.own.push(gf);if(vr()<.7){const ll=leafLitter(vr,40,0);L.g.add(ll);L.own.push(ll)}}
+    const gf=grassField(vr,p.median?380:620,0,-9,9,p.fount!=null&&Math.abs(p.fount)<=3?p.fount:null);L.g.add(gf);L.own.push(gf);if(vr()<.7){const ll=leafLitter(vr,40,0);L.g.add(ll);L.own.push(ll)}}
   else if(t==='path'){const b=laneBox(.03,-.7,[MAT.curb,MAT.curb,p.zone===4?MAT.brick:MAT.pavers,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);if(vr()<.6){const ll=leafLitter(vr,22,.03);L.g.add(ll);L.own.push(ll)}}
   else if(t==='road'){const b=laneBox(-.07,-.7,[MAT.curb,MAT.curb,MAT.asphalt,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);
     const pv=plans[row-1],nx=plans[row+1];if(pv&&pv.type==='road')line(L,.5,pv.dir!==p.dir?'yel':'dash',-.07);else line(L,.44,'solid',-.07);if(!(nx&&nx.type==='road'))line(L,-.44,'solid',-.07)}
@@ -1151,7 +1200,7 @@ function buildLane(row){
     const sigs=[];for(const sx of[-C-.9,C+.9]){const s=new THREE.Group();s.position.set(sx,0,.42);L.g.add(s);M(cyl(.04,.05,1.8,8),MAT.black,s,0,.9,0);const xb=M(box(.04,.1,.7),MAT.white,s,0,1.7,0,false);xb.rotation.x=.6;const xb2=M(box(.04,.1,.7),MAT.white,s,0,1.7,0,false);xb2.rotation.x=-.6;M(box(.06,.18,.5),MAT.black,s,0,1.35,0);M(sph(.07,10,8),MAT.sigR,s,.05,1.35,-.15,false);M(sph(.07,10,8),MAT.sigR2,s,.05,1.35,.15,false);sigs.push(s)}
     const tr=mkTrain();tr.g.visible=false;tr.g.position.y=.12;L.g.add(tr.g);L.train=tr;if(p.dir<0)tr.g.rotation.y=Math.PI}
   else if(t==='water'){const b=laneBox(-.9,-1.2,[MAT.bed,MAT.bed,MAT.bed,MAT.bed,MAT.bed,MAT.bed],row);L.g.add(b);L.own.push(b.geometry)}
-  for(const bk of p.blocked){let o;const k=bk.k;o=k==='tree'?mkTree(vr):k==='hedge'?mkHedge():k==='rock'?mkRock(vr):k==='bench'?mkBench():k==='statue'?mkStatue():k==='art'?mkArt(L,vr):k==='planter'?mkPlanter():k==='aframe'?mkAframe(vr):k==='table'?mkTable(vr):k==='bike'?mkBikeRack(vr):k==='tea'?mkTeaCart():mkLamp();o.position.set(bk.x,L.top,0);L.g.add(o);L.blocked.set(bk.x,o)}
+  for(const bk of p.blocked){let o;const k=bk.k;o=k==='tree'?mkTree(vr):k==='hedge'?mkHedge():k==='rock'?mkRock(vr):k==='bench'?mkBench():k==='statue'?mkStatue():k==='art'?mkArt(L,vr):k==='planter'?mkPlanter():k==='aframe'?mkAframe(vr):k==='table'?mkTable(vr):k==='bike'?mkBikeRack(vr):k==='tea'?mkTeaCart():k==='fount'?mkFountain():k==='zb'?new THREE.Group():mkLamp();if(k==='fount'||k==='zb')L.art='fountain';o.position.set(bk.x,L.top,0);L.g.add(o);L.blocked.set(bk.x,o)}
   for(const s of p.movers)L.movers.push(makeMover(s,L));
   if(row===PROS-1)for(const sd of[-1,1]){const sg=mkProsSign();sg.position.set(sd*(C+1.15),L.top,-.35);sg.rotation.y=sd>0?-Math.PI/2:Math.PI/2;L.g.add(sg)}
   if(p.pickup){const pk=mkPickup(p.pickup.tier);pk.g.position.set(p.pickup.x,L.top+.45,0);pk.it.scale.setScalar(.01);L.g.add(pk.g);L.pickup={...pk,x:p.pickup.x}}
@@ -1197,7 +1246,7 @@ const CLUBS=[ // [name, side (-1 west/south, 1 east/north), row offset from Pros
  ['Charter Club',1,25,'charter',4,'Charter. Sign-in, no bicker. A big Georgian house, a bigger Sunday brunch.'],
  ['Cloister Inn',1,17,'cloister',4,'Cloister. The floaters and boaters: crew, swim, sailing. The only hot tub on the Street.'],
 ];
-const PROS_F=.655;let PROS=fracRow(PROS_F);
+const PROS_F=.655,FOUNT_F=.79;let PROS=fracRow(PROS_F);
 const litW=()=>winMats.get('lit')||(winMats.set('lit',new THREE.MeshStandardMaterial({color:0x221a14,emissive:0xffc27a,emissiveIntensity:0,roughness:.1,metalness:.3})),winMats.get('lit'));
 const prism=(w,h,len)=>G_(`pr${w},${h},${len}`,()=>{const sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(0,h);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});g.translate(0,0,-len/2);return g});
 const hip=(w,h,d)=>G_(`hp${w},${h},${d}`,()=>{const g=new THREE.ConeGeometry(Math.SQRT1_2,1,4,1);g.rotateY(Math.PI/4);g.translate(0,.5,0);g.scale(w,h,d);return g});
@@ -1262,8 +1311,9 @@ function mkClub(st,d,side){const g=new THREE.Group();const f=-side;/* facade fac
     win(fx(w,.41),2.2,0,.6,.75,lime);
     for(const z of[-d/2+.6,-d/2+1.35,d/2-1.35,d/2-.6]){win(fx(w),1.1,z,.5,.8,lime);win(fx(w),2.4,z,.5,.6,lime)}
     for(const z of[-d/2+.4,d/2-.4])M(box(.5,1.4,.5),cs,g,-f*.9,h+1.2,z);
-    const cn=new THREE.Group();cn.position.set(fx(w,1.15),0,-1.3);g.add(cn);const br=M(cyl(.07,.11,1,12),dk,cn,0,.34,0);br.rotation.z=f*Math.PI/2;
-    M(box(.5,.14,.28),cm('cnwood',0x3a2a1c),cn,-f*.1,.17,0);for(const s of[-1,1]){const wh=M(cyl(.17,.17,.05,12),dk,cn,-f*.1,.17,s*.17);wh.rotation.x=Math.PI/2}}
+    const cn=new THREE.Group();cn.position.set(fx(w,1.25),0,.95);cn.scale.setScalar(1.8);g.add(cn);
+    M(box(.62,.2,.42),cs,cn,0,.1,0);const br=M(cyl(.075,.11,1.05,14),dk,cn,f*.12,.48,0);br.rotation.z=-f*Math.PI/2*.92;M(sph(.1,10,8),dk,cn,-f*.4,.46,0);M(cyl(.12,.12,.05,14),dk,cn,f*.64,.53,0).rotation.z=Math.PI/2;
+    M(box(.55,.14,.26),cm('cnwood',0x3a2a1c),cn,-f*.05,.3,0);for(const s of[-1,1]){const wh=M(cyl(.19,.19,.05,14),dk,cn,f*.05,.3,s*.17);wh.rotation.x=Math.PI/2}}
   else if(st==='charter'){/* Charter: big Georgian house in stone with limestone trim, hipped slate roof, dormers, pedimented door */
     w=4.4;const h=3.3,cs=cm('chst',0xb7a68a),lm=cm('chlm',0xe6dfcf);M(box(w,h,d),cs,g,0,h/2,0);M(box(w+.16,.2,d+.16),lm,g,0,h,0);M(box(w+.04,.12,d+.04),lm,g,0,1.65,0);M(hip(w+.3,1.5,d+.3),slate,g,0,h+.1,0);
     for(const z of[-d/2+.08,d/2-.08])for(let y=.3;y<h;y+=.42)M(box(.1,.2,.28),lm,g,fx(w),y,z,false);
@@ -1882,7 +1932,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
 (async()=>{try{await Promise.race([document.fonts.load('800 64px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))])}catch{}
   applyTod(0,true);toTitle();requestAnimationFrame(frame);
   setTimeout(()=>{const b=$('#boot');b.style.opacity=0;setTimeout(()=>b.remove(),600)},200);
-  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard,mkClub}})();
+  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard,mkClub,mkFountain,mkZodHead}})();
 </script>
 </body>
 </html>
