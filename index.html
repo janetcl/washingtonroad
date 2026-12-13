@@ -946,7 +946,7 @@ function mkZodRing(){const g=new THREE.Group();
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
 /* James FitzGerald's Fountain of Freedom (1966), Scudder Plaza: tall crumpled-bronze columns, verdigris crowns, little dishes spilling water, in a wide pool */
 const FX=[];/* little per-frame animations on set pieces: {o, f(t)} */
-function poolMat(){if(MC.has('pool'))return MC.get('pool');const n=T.water.clone();n.needsUpdate=true;n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(2.2,1.4);
+function poolMat(){if(MC.has('pool'))return MC.get('pool');const n=T.water.clone();n.needsUpdate=true;n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(1.4,2.2);
   const m=new THREE.MeshPhysicalMaterial({color:0x1d4650,roughness:.06,metalness:.15,clearcoat:1,clearcoatRoughness:.04,normalMap:n,normalScale:new THREE.Vector2(.55,.55),envMapIntensity:1.4});MC.set('pool',m);return m}
 function mkFreedom(){const g=new THREE.Group();
   const rim=cm('frim',0xbdb5a5,{roughness:.8}),water=phys(0x34545a,{roughness:.04,metalness:.25,clearcoat:1}),
@@ -954,10 +954,11 @@ function mkFreedom(){const g=new THREE.Group();
     vg=MC.get('ffvg')||(MC.set('ffvg',new THREE.MeshStandardMaterial({color:0x3f9079,metalness:.35,roughness:.45,flatShading:true})),MC.get('ffvg')),
     dkb=std(0x3a2e16,{metalness:.7,roughness:.4}),
     jm=MC.get('jet')||(MC.set('jet',new THREE.MeshStandardMaterial({color:0xe8f6ff,emissive:0x9fd8ff,emissiveIntensity:.25,transparent:true,opacity:.5,roughness:.1,depthWrite:false})),MC.get('jet'));
-  const cap=cm('frimc',0xd4cdbd,{roughness:.7});for(const sz of[-1,1]){M(box(5.5,.3,.2),rim,g,0,.15,sz*1.65);M(box(5.6,.04,.26),cap,g,0,.32,sz*1.65)}
-  for(const sx of[-1,1]){M(box(.2,.3,3.1),rim,g,sx*2.65,.15,0);M(box(.26,.04,3.56),cap,g,sx*2.65,.32,0)}
-  M(box(5.1,.05,3.1),cm('fbed',0x2a3b3c,{roughness:.9}),g,0,.03,0);
-  const wv=M(G_('poolW',()=>new THREE.PlaneGeometry(5.1,3.1)),poolMat(),g,0,.24,0,false);wv.rotation.x=-Math.PI/2;
+  /* the pool runs long beside Robertson's colonnade: 3 wide across the road, 5 long along it */
+  const PW=3.1,PL=5.1,cap=cm('frimc',0xd4cdbd,{roughness:.7});for(const sz of[-1,1]){M(box(PW+.4,.3,.2),rim,g,0,.15,sz*(PL/2+.1));M(box(PW+.5,.04,.26),cap,g,0,.32,sz*(PL/2+.1))}
+  for(const sx of[-1,1]){M(box(.2,.3,PL),rim,g,sx*(PW/2+.1),.15,0);M(box(.26,.04,PL+.46),cap,g,sx*(PW/2+.1),.32,0)}
+  M(box(PW,.05,PL),cm('fbed',0x2a3b3c,{roughness:.9}),g,0,.03,0);
+  const wv=M(G_('poolW2',()=>new THREE.PlaneGeometry(PW,PL)),poolMat(),g,0,.24,0,false);wv.rotation.x=-Math.PI/2;
   const crumple=(geo,sd)=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x);
       const k=1+.38*Math.sin(y*8+sd)*Math.sin(a*3+sd*2)+.18*Math.sin(y*21+a*5+sd);p.setX(i,x*k);p.setZ(i,z*k)}geo.computeVertexNormals();return geo};
   const splash=(x,z,ph)=>{const m=new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:true,opacity:.5,depthWrite:false});const r=M(G_('splR',()=>{const t=new THREE.TorusGeometry(.12,.012,4,24);t.rotateX(Math.PI/2);return t}),m,g,x,.245,z,false);
@@ -1211,9 +1212,9 @@ function planLane(r){
         for(const sg of segs)if(!sg.some(x=>!bl.has(x))){const mid=sg.filter(x=>Math.abs(x)<=3);const c=pick(R,mid.length?mid:sg);bl.delete(c)}
         /* and no walls of 3+ trees across the visible middle */
         for(let x=-3;x<=1;x++)if(bl.has(x)&&bl.has(x+1)&&bl.has(x+2))bl.delete(x+1)}}
-    const sp=spAt(r);if(sp){bl.clear();p.sp=sp;const dy=sp.dy;if(sp.k==='zod'&&Math.abs(dy)<=2){for(const[x,y]of FOUNT_RING)if(y===dy)bl.add(x);if(Math.abs(dy)<=1)for(let x=-1;x<=1;x++)bl.add(x)}if(sp.k==='ff'){if(Math.abs(dy)<=1)for(let x=-2;x<=2;x++)bl.add(x);bl.add(4);bl.add(5)}}
+    const sp=spAt(r);if(sp){bl.clear();p.sp=sp;const dy=sp.dy;if(sp.k==='zod'&&Math.abs(dy)<=2){for(const[x,y]of FOUNT_RING)if(y===dy)bl.add(x);if(Math.abs(dy)<=1)for(let x=-1;x<=1;x++)bl.add(x)}if(sp.k==='ff'){if(Math.abs(dy)<=2)for(let x=0;x<=2;x++)bl.add(x);bl.add(4);bl.add(5)}}
     const kinds=p.median?{planter:3,lamp:1,hedge:2}:z===4?{aframe:3,table:3,planter:2,bike:2,lamp:1}:z===2?{tree:2.2,hedge:1.5,rock:1,bench:1.5,tea:.6,art:.8}:z>=3?{tree:2.5,hedge:1.6,bench:1.4,statue:.5,art:.9}:{tree:3.5,hedge:1.8,rock:1.2,bench:1.2,art:z>=1?.6:0};
-    p.blocked=[...bl].map(x=>({x,k:wpick(R,kinds)}));if(p.sp)p.blocked=[...bl].map(x=>({x,k:p.sp.dy===0&&x===0?(p.sp.k==='ff'?'ffount':'zring'):'zb'}));
+    p.blocked=[...bl].map(x=>({x,k:wpick(R,kinds)}));if(p.sp)p.blocked=[...bl].map(x=>({x,k:p.sp.dy===0&&x===(p.sp.k==='ff'?1:0)?(p.sp.k==='ff'?'ffount':'zring'):'zb'}));
     {const fr=new Set(COLS.filter(x=>!bl.has(x))),nr=new Set();for(const x of fr)if(reach.has(x))for(const d of[-1,1])for(let y=x;fr.has(y);y+=d)nr.add(y);reach=nr}
     if(r>8&&gate===null&&!p.median&&!p.sp&&R()<.18+z*.03)p.movers.push({kind:'fox',x0:R()*60-30,speed:(R()<.5?-1:1)*(3+R()*1.4)*(1+diff*.3),span:60})}
   else{reach=new Set(COLS);
@@ -1251,7 +1252,7 @@ function buildLane(row){
   if(t==='grass'&&(p.gate!==null||(p.zone===4&&!p.median))){const b=laneBox(.03,-.7,[MAT.curb,MAT.curb,p.gate!==null?MAT.pavers:MAT.brick,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);L.top=.03;
     if(vr()<.5){const ll=leafLitter(vr,18,.03);L.g.add(ll);L.own.push(ll)}if(p.gate!==null)mkGate(L,p.gate)}
   else if(t==='grass'){const b=laneBox(0,-.7,[MAT.dirt,MAT.dirt,MAT.grass,MAT.dirt,MAT.dirt,MAT.dirt],row);L.g.add(b);L.own.push(b.geometry);
-    const gf=grassField(vr,p.median?380:620,0,-9,9,p.sp?(p.sp.k==='zod'?(x,z)=>x*x+(z-p.sp.dy)**2<8.3:(x,z)=>x>3.5||Math.abs(x)<2.8&&Math.abs(z-p.sp.dy)<1.8):null);L.g.add(gf);L.own.push(gf);if(vr()<.7){const ll=leafLitter(vr,40,0);L.g.add(ll);L.own.push(ll)}}
+    const gf=grassField(vr,p.median?380:620,0,-9,9,p.sp?(p.sp.k==='zod'?(x,z)=>x*x+(z-p.sp.dy)**2<8.3:(x,z)=>x>3.5||Math.abs(x-1)<1.8&&Math.abs(z-p.sp.dy)<2.8):null);L.g.add(gf);L.own.push(gf);if(vr()<.7){const ll=leafLitter(vr,40,0);L.g.add(ll);L.own.push(ll)}}
   else if(t==='path'){const b=laneBox(.03,-.7,[MAT.curb,MAT.curb,p.zone===4?MAT.brick:MAT.pavers,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);if(vr()<.6){const ll=leafLitter(vr,22,.03);L.g.add(ll);L.own.push(ll)}}
   else if(t==='road'){const b=laneBox(-.07,-.7,[MAT.curb,MAT.curb,MAT.asphalt,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);
     const pv=plans[row-1],nx=plans[row+1];if(pv&&pv.type==='road')line(L,.5,pv.dir!==p.dir?'yel':'dash',-.07);else line(L,.44,'solid',-.07);if(!(nx&&nx.type==='road'))line(L,-.44,'solid',-.07)}
