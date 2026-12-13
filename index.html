@@ -940,27 +940,38 @@ function mkZodRing(){const g=new THREE.Group();
     pave=cm('pave',0xd8d2c4,{roughness:.9}),rim=cm('frim',0xbdb5a5,{roughness:.8});
   M(cyl(2.85,2.85,.05,48),pave,g,0,.025,0);const ring=M(G_('zinlay',()=>new THREE.TorusGeometry(1.2,.05,4,48)),rim,g,0,.05,0);ring.rotation.x=Math.PI/2;M(cyl(.5,.5,.06,24),rim,g,0,.04,0);
   // the twelve heads, each on its column, looking out at the crowd
-  FOUNT_RING.forEach(([x,dy],i)=>{const z=-dy,c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=Math.atan2(-z,x);g.add(c);
+  FOUNT_RING.forEach(([x,dy],i)=>{const z=-dy,c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=Math.atan2(-z,x)+Math.PI;g.add(c);
     M(cyl(.2,.24,.12,16),rim,c,0,.06,0);M(cyl(.05,.065,1.2,12),br,c,0,.72,0);for(const y of[.2,1.28])M(cyl(.085,.085,.06,14),hl,c,0,y,0);
     const hd=mkZodHead(ZOD[i],br,dk,hl);hd.position.y=1.62;hd.scale.setScalar(1.45);c.add(hd)});
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
 /* James FitzGerald's Fountain of Freedom (1966), Scudder Plaza: tall crumpled-bronze columns, verdigris crowns, little dishes spilling water, in a wide pool */
+const FX=[];/* little per-frame animations on set pieces: {o, f(t)} */
+function poolMat(){if(MC.has('pool'))return MC.get('pool');const n=T.water.clone();n.needsUpdate=true;n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(2.2,1.4);
+  const m=new THREE.MeshPhysicalMaterial({color:0x1d4650,roughness:.06,metalness:.15,clearcoat:1,clearcoatRoughness:.04,normalMap:n,normalScale:new THREE.Vector2(.55,.55),envMapIntensity:1.4});MC.set('pool',m);return m}
 function mkFreedom(){const g=new THREE.Group();
   const rim=cm('frim',0xbdb5a5,{roughness:.8}),water=phys(0x34545a,{roughness:.04,metalness:.25,clearcoat:1}),
     ob=MC.get('ffob')||(MC.set('ffob',new THREE.MeshStandardMaterial({color:0x7a6429,metalness:.75,roughness:.36,flatShading:true})),MC.get('ffob')),
     vg=MC.get('ffvg')||(MC.set('ffvg',new THREE.MeshStandardMaterial({color:0x3f9079,metalness:.35,roughness:.45,flatShading:true})),MC.get('ffvg')),
     dkb=std(0x3a2e16,{metalness:.7,roughness:.4}),
     jm=MC.get('jet')||(MC.set('jet',new THREE.MeshStandardMaterial({color:0xe8f6ff,emissive:0x9fd8ff,emissiveIntensity:.25,transparent:true,opacity:.5,roughness:.1,depthWrite:false})),MC.get('jet'));
-  M(box(5.4,.24,3.4),rim,g,0,.12,0);M(box(5.1,.05,3.1),water,g,0,.24,0);
+  const cap=cm('frimc',0xd4cdbd,{roughness:.7});for(const sz of[-1,1]){M(box(5.5,.3,.2),rim,g,0,.15,sz*1.65);M(box(5.6,.04,.26),cap,g,0,.32,sz*1.65)}
+  for(const sx of[-1,1]){M(box(.2,.3,3.1),rim,g,sx*2.65,.15,0);M(box(.26,.04,3.56),cap,g,sx*2.65,.32,0)}
+  M(box(5.1,.05,3.1),cm('fbed',0x2a3b3c,{roughness:.9}),g,0,.03,0);
+  const wv=M(G_('poolW',()=>new THREE.PlaneGeometry(5.1,3.1)),poolMat(),g,0,.24,0,false);wv.rotation.x=-Math.PI/2;
   const crumple=(geo,sd)=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x);
       const k=1+.38*Math.sin(y*8+sd)*Math.sin(a*3+sd*2)+.18*Math.sin(y*21+a*5+sd);p.setX(i,x*k);p.setZ(i,z*k)}geo.computeVertexNormals();return geo};
+  const splash=(x,z,ph)=>{const m=new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:true,opacity:.5,depthWrite:false});const r=M(G_('splR',()=>{const t=new THREE.TorusGeometry(.12,.012,4,24);t.rotateX(Math.PI/2);return t}),m,g,x,.245,z,false);
+    FX.push({b:performance.now(),o:r,f:t=>{const u=(t*.9+ph)%1;r.scale.setScalar(.5+u*2.2);m.opacity=.55*(1-u)}})};
   const cols=[[-.6,.12,2.7,.3],[-.15,-.18,3.3,.34],[.32,.16,3.0,.3],[.75,-.08,2.3,.27],[-1.0,-.14,2.0,.24],[.08,.4,2.5,.25]];
   cols.forEach(([x,z,h,r],i)=>{const c=M(G_('ffc'+i,()=>{const geo=new THREE.CylinderGeometry(r*.7,r,h,9,16);geo.translate(0,h/2,0);return crumple(geo,i*1.7)}),ob,g,x,.25,z);c.scale.z=.65+((i*.31)%1)*.4;c.rotation.y=i*.9;
     for(let k=0;k<3;k++){const sh=M(box(.06,.35+k*.14,.17),vg,g,x+(k-1)*.09,.25+h+.08+k*.06,z+(((k*.7)%1)-.5)*.12);sh.rotation.z=(k-1)*.28;sh.rotation.y=i+k}
     M(box(.1,h*.25,.2),vg,g,x+r*.6,.25+h*.72,z).rotation.y=i;
     for(const[f,a]of[[.38,i*1.3],[.63,i*1.3+2.2],[.86,i*1.3+4]]){if((i+f*10|0)%3===2)continue;const dx=Math.cos(a)*(r+.1),dz=Math.sin(a)*(r+.1),y=.25+h*f;
-      M(cyl(.19,.09,.05,14),dkb,g,x+dx,y,z+dz);const st=M(cyl(.012,.03,y-.25,6),jm,g,x+dx*1.5,(y+.25)/2,z+dz*1.5);st.castShadow=false}});
-  const sp=M(G_('ffspray',()=>new THREE.CylinderGeometry(1.25,.85,.4,28,1,true)),jm,g,0,.45,0);sp.castShadow=false;
+      M(cyl(.19,.09,.05,14),dkb,g,x+dx,y,z+dz);const sx=x+dx*1.5,sz=z+dz*1.5;const st=M(cyl(.014,.028,y-.25,6),jm,g,sx,(y+.25)/2,sz);st.castShadow=false;splash(sx,sz,(i*7+f*13)%1)}});
+  // spray veil around the base and a ring of splashes where it lands
+  const veil=M(G_('ffspray',()=>new THREE.CylinderGeometry(1.15,.8,.55,32,1,true)),MC.get('veil')||(MC.set('veil',new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfe6ff,emissiveIntensity:.15,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide})),MC.get('veil')),g,0,.5,0);veil.castShadow=false;
+  FX.push({b:performance.now(),o:veil,f:t=>{veil.scale.set(1+Math.sin(t*3.1)*.04,1+Math.sin(t*4.3)*.08,1+Math.cos(t*2.7)*.04)}});
+  for(let k=0;k<10;k++){const a=k*Math.PI/5+.2;splash(Math.cos(a)*1.15,Math.sin(a)*1.15,k/10)}
   g.traverse(o=>{if(o.isMesh){if(o.material!==jm)o.castShadow=true;o.receiveShadow=true}});return g}
 function mkPlanter(){const g=new THREE.Group();M(box(.7,.4,.7),std(0x7d7972,{roughness:.9}),g,0,.2,0);M(G_('plantG',()=>noisy(new THREE.IcosahedronGeometry(.36,2),.12,3)),std(0x528a3a),g,0,.55,0);return g}
 function mkGoose(){const g=new THREE.Group();const b=M(sph(.12,12,10),std(0x6b5a48),g,0,.05,0);b.scale.set(1.5,.8,1);rod(g,new THREE.Vector3(.12,.08,0),new THREE.Vector3(.2,.32,0),.025,std(0x111));M(sph(.04,8,6),std(0x111),g,.22,.34,0);M(box(.03,.025,.035),std(0xf2efe8),g,.2,.31,0,false);return g}
@@ -1070,8 +1081,22 @@ const SHOPSTY={
   'Tiger Noodles':{wall:0x2b1a12,awn:[0xff8f00,0x111111],deco(g,q){for(const z of[-.3,.3]){const l=M(sph(.15,12,10),glowM(0xd92d20),g,q.fx+q.o*.55,1.85,z);l.scale.y=1.3;M(cyl(.06,.06,.05,8),std(0x1a1a1a),g,q.fx+q.o*.55,2.06,z)}
     M(cyl(.4,.22,.3,18),std(0xc0392b),g,q.rx,q.ry+.15,0);M(cyl(.37,.37,.02,18),std(0xf1d79a),g,q.rx,q.ry+.29,0);for(const z of[-.05,.05]){const c=M(cyl(.015,.015,.8,6),std(0x8a5a34),g,q.rx+.1,q.ry+.55,z);c.rotation.z=.6}}},
 };
-function mkRobertson(d){const g=new THREE.Group();const w=5,h=4.2;M(box(w,h,d),std(0xeceae4,{roughness:.6}),g,0,h/2,0);M(box(w+1.2,.35,d+.6),std(0xf6f4ef),g,0,h+.1,0);
-  for(let z=-d/2+.3;z<d/2;z+=.55)M(cyl(.09,.11,h,12),std(0xf8f6f0,{roughness:.4}),g,-w/2-.4,h/2,z);
+/* Robertson Hall (Minoru Yamasaki, 1965): a travertine box ringed by tall slender white columns that flare into arches,
+   carrying a heavy white attic band pierced by a row of narrow slot windows, all on a broad stepped podium */
+function mkRobertson(d){const g=new THREE.Group();const w=4.6,D=Math.max(d,3.2),H=3.2,P=.34,colH=H-.05,aH=1.05;
+  const trav=cm('trav',0xe4dccb,{roughness:.85}),wht=cm('ywht',0xf3f1ec,{roughness:.55}),step=cm('ystep',0xcfc6b4,{roughness:.9}),slot=litW();
+  for(let k=0;k<3;k++)M(box(w+2.1-k*.3,.12,D+2.1-k*.3),step,g,0,.06+k*.11,0);
+  M(box(w,H,D),trav,g,0,P+H/2,0);
+  for(let z=-D/2+.3;z<D/2-.2;z+=.5)for(const sx of[-1,1])M(box(.04,H*.82,.12),slot,g,sx*(w/2+.01),P+H*.45,z,false);
+  for(let x=-w/2+.3;x<w/2-.2;x+=.5)for(const sz of[-1,1])M(box(.12,H*.82,.04),slot,g,x,P+H*.45,sz*(D/2+.01),false);
+  const col=G_('ycol',()=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;const r=.075+.05*Math.pow(1-t,4)+.2*Math.pow(t,6);pts.push(new THREE.Vector2(r,t*colH))}const l=new THREE.LatheGeometry(pts,14);l.scale(1,1,.55);return l});
+  const ox=w/2+.42,oz=D/2+.42,sp=.46;
+  for(let z=-oz;z<=oz+.01;z+=(2*oz)/Math.round(2*oz/sp))for(const sx of[-1,1]){const c=M(col,wht,g,sx*ox,P,z);c.rotation.y=Math.PI/2}
+  for(let x=-ox+(2*ox)/Math.round(2*ox/sp);x<ox-.01;x+=(2*ox)/Math.round(2*ox/sp))for(const sz of[-1,1])M(col,wht,g,x,P,sz*oz);
+  const aw=2*ox+.3,ad=2*oz+.3,ay=P+colH+aH/2;M(box(aw,aH,ad),wht,g,0,ay,0);M(box(aw+.08,.08,ad+.08),wht,g,0,ay+aH/2,0);M(box(aw-.3,.1,ad-.3),cm('yroof',0x9a978f),g,0,ay+aH/2+.02,0);
+  const fin=cm('yfin',0xfaf9f6,{roughness:.5});
+  for(let z=-ad/2+.18;z<ad/2-.1;z+=.17)for(const sx of[-1,1]){M(box(.04,aH*.62,.07),slot,g,sx*(aw/2+.005),ay-.05,z,false);M(box(.06,aH*.7,.05),fin,g,sx*(aw/2+.02),ay-.05,z+.085,false)}
+  for(let x=-aw/2+.18;x<aw/2-.1;x+=.17)for(const sz of[-1,1]){M(box(.07,aH*.62,.04),slot,g,x,ay-.05,sz*(ad/2+.005),false);M(box(.05,aH*.7,.06),fin,g,x+.085,ay-.05,sz*(ad/2+.02),false)}
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
 function mkNassauHall(d){const g=new THREE.Group();const w=6,h=4.6;const f=winMat('gothic',0,d,h);M(box(w,h,d),[f,f,MAT.stone,MAT.stone,winMat('gothic',0,w,h),MAT.stone],g,0,h/2,0);
   const roof=M(G_('nhRoof'+d,()=>{const c=new THREE.CylinderGeometry(3.6,3.6,d+.2,3);c.rotateX(Math.PI/2);c.rotateZ(Math.PI/2);c.scale(1,.4,1);return c}),MAT.slate,g,0,h+.7,0);
@@ -1186,7 +1211,7 @@ function planLane(r){
         for(const sg of segs)if(!sg.some(x=>!bl.has(x))){const mid=sg.filter(x=>Math.abs(x)<=3);const c=pick(R,mid.length?mid:sg);bl.delete(c)}
         /* and no walls of 3+ trees across the visible middle */
         for(let x=-3;x<=1;x++)if(bl.has(x)&&bl.has(x+1)&&bl.has(x+2))bl.delete(x+1)}}
-    const sp=spAt(r);if(sp){bl.clear();p.sp=sp;const dy=sp.dy;if(sp.k==='zod'&&Math.abs(dy)<=2){for(const[x,y]of FOUNT_RING)if(y===dy)bl.add(x);if(Math.abs(dy)<=1)for(let x=-1;x<=1;x++)bl.add(x)}if(sp.k==='ff'&&Math.abs(dy)<=1)for(let x=-2;x<=2;x++)bl.add(x)}
+    const sp=spAt(r);if(sp){bl.clear();p.sp=sp;const dy=sp.dy;if(sp.k==='zod'&&Math.abs(dy)<=2){for(const[x,y]of FOUNT_RING)if(y===dy)bl.add(x);if(Math.abs(dy)<=1)for(let x=-1;x<=1;x++)bl.add(x)}if(sp.k==='ff'){if(Math.abs(dy)<=1)for(let x=-2;x<=2;x++)bl.add(x);bl.add(4);bl.add(5)}}
     const kinds=p.median?{planter:3,lamp:1,hedge:2}:z===4?{aframe:3,table:3,planter:2,bike:2,lamp:1}:z===2?{tree:2.2,hedge:1.5,rock:1,bench:1.5,tea:.6,art:.8}:z>=3?{tree:2.5,hedge:1.6,bench:1.4,statue:.5,art:.9}:{tree:3.5,hedge:1.8,rock:1.2,bench:1.2,art:z>=1?.6:0};
     p.blocked=[...bl].map(x=>({x,k:wpick(R,kinds)}));if(p.sp)p.blocked=[...bl].map(x=>({x,k:p.sp.dy===0&&x===0?(p.sp.k==='ff'?'ffount':'zring'):'zb'}));
     {const fr=new Set(COLS.filter(x=>!bl.has(x))),nr=new Set();for(const x of fr)if(reach.has(x))for(const d of[-1,1])for(let y=x;fr.has(y);y+=d)nr.add(y);reach=nr}
@@ -1202,6 +1227,7 @@ function planLane(r){
       while(x<S-2.5){const L=R()<.55?3.6:2.3;if(x+L>S-1.3)break;p.movers.push({kind:'shell',x0:x+L/2,len:L,speed:p.dir*sp,span:S});x+=L+1.5+R()*(2.4-diff*.6)}}
     else if(type==='rail'){p.dir=R()<.5?1:-1;p.period=4.8+R()*3;p.off=R()*p.period;p.speed=16+diff*5}}
   if(((type==='grass'&&r>2&&gate===null)||type==='road'||type==='path')){if(R()<(type==='grass'?.2:.24)){const w=type==='road'?{0:28,1:30,2:24,3:12,4:5}:{0:60,1:24,2:10,3:4.5,4:1.5};let x=((R()*(2*C+1))|0)-C;let tries=0;while(p.blocked.some(b=>b.x===x)&&tries++<20)x=((R()*(2*C+1))|0)-C;if(!p.blocked.some(b=>b.x===x))p.pickup={x,tier:+wpick(R,w)}}}
+  if(p.sp&&p.pickup&&p.blocked.some(b=>b.x===p.pickup.x))p.pickup=null;
   return p}
 function ensurePlans(to){while(plans.length<=to+8){plans.push(planLane(plans.length))}}
 
@@ -1225,7 +1251,7 @@ function buildLane(row){
   if(t==='grass'&&(p.gate!==null||(p.zone===4&&!p.median))){const b=laneBox(.03,-.7,[MAT.curb,MAT.curb,p.gate!==null?MAT.pavers:MAT.brick,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);L.top=.03;
     if(vr()<.5){const ll=leafLitter(vr,18,.03);L.g.add(ll);L.own.push(ll)}if(p.gate!==null)mkGate(L,p.gate)}
   else if(t==='grass'){const b=laneBox(0,-.7,[MAT.dirt,MAT.dirt,MAT.grass,MAT.dirt,MAT.dirt,MAT.dirt],row);L.g.add(b);L.own.push(b.geometry);
-    const gf=grassField(vr,p.median?380:620,0,-9,9,p.sp?(p.sp.k==='zod'?(x,z)=>x*x+(z-p.sp.dy)**2<8.3:(x,z)=>Math.abs(x)<2.8&&Math.abs(z-p.sp.dy)<1.8):null);L.g.add(gf);L.own.push(gf);if(vr()<.7){const ll=leafLitter(vr,40,0);L.g.add(ll);L.own.push(ll)}}
+    const gf=grassField(vr,p.median?380:620,0,-9,9,p.sp?(p.sp.k==='zod'?(x,z)=>x*x+(z-p.sp.dy)**2<8.3:(x,z)=>x>3.5||Math.abs(x)<2.8&&Math.abs(z-p.sp.dy)<1.8):null);L.g.add(gf);L.own.push(gf);if(vr()<.7){const ll=leafLitter(vr,40,0);L.g.add(ll);L.own.push(ll)}}
   else if(t==='path'){const b=laneBox(.03,-.7,[MAT.curb,MAT.curb,p.zone===4?MAT.brick:MAT.pavers,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);if(vr()<.6){const ll=leafLitter(vr,22,.03);L.g.add(ll);L.own.push(ll)}}
   else if(t==='road'){const b=laneBox(-.07,-.7,[MAT.curb,MAT.curb,MAT.asphalt,MAT.curb,MAT.curb,MAT.curb],row);L.g.add(b);L.own.push(b.geometry);
     const pv=plans[row-1],nx=plans[row+1];if(pv&&pv.type==='road')line(L,.5,pv.dir!==p.dir?'yel':'dash',-.07);else line(L,.44,'solid',-.07);if(!(nx&&nx.type==='road'))line(L,-.44,'solid',-.07)}
@@ -1246,7 +1272,7 @@ function decorate(L,vr){const p=L.p,row=L.row,z=p.zone,solid=p.type==='grass'||p
       else if(p.type==='water'&&vr()<.35){const gs=mkGoose();gs.position.set(side*(C+2+vr()*6),-.26,(vr()-.5)*.5);gs.rotation.y=vr()*6;L.g.add(gs);(L.geese=L.geese||[]).push(gs)}
       if(row===4&&side<0){}continue}
     if(z===4&&!solid){continue}
-    if(solid&&row%3===0){const l=mkLamp();l.position.set(side*(C+1.25),L.top,.3);L.g.add(l)}
+    if(p.sp?.k==='ff'&&side>0){}else if(solid&&row%3===0){const l=mkLamp();l.position.set(side*(C+1.25),L.top,.3);L.g.add(l)}
     else if(solid&&vr()<.35&&z!==4){const t=mkTree(vr,.95);t.position.set(side*(C+1.5+vr()*.4),L.top,(vr()-.5)*.5);L.g.add(t)}
     if(!solid||row<sideCur[side])continue;
     let run=0;while(run<7&&plans[row+run]&&(plans[row+run].type==='grass'||plans[row+run].type==='path'))run++;
@@ -1254,7 +1280,7 @@ function decorate(L,vr){const p=L.p,row=L.row,z=p.zone,solid=p.type==='grass'||p
     if(z===4&&!(REAL_AT(side,row)||{}).nassau){w=3+((vr()*2)|0);h=2.6+((vr()*3)|0)*.7;o=mkStore(w,1-.08,h,side,vr);sideCur[side]=row+1;o.position.set(side*(C+1.9+w/2),L.top,-row);scene.add(o);props.push({o,last:row+1});continue}
     else{const nb=REAL_AT(side,row);if(!nb||d<Math.min(2,nb.d))continue;nb.done=1;const dd=Math.min(d,nb.d)-.1;const B=mkReal(nb,dd,side,vr);o=B.g;w=B.w;if(nb.club){o.userData.club=1;o.userData.n=nb.n}
       const plate=mkPlate(nb.n);plate.position.set(-side*(w/2+.5),0,dd/2-.2);plate.rotation.y=side>0?-Math.PI/2:Math.PI/2;o.add(plate)}
-    o.position.set(side*(C+(o.userData.club?1.7:2.3)+w/2),L.top,-(row+(d-1)/2));scene.add(o);props.push({o,last:row+d});sideCur[side]=row+d+(vr()<.35?1:0)}}
+    o.position.set(side*(C+(o.userData.club?1.7:o.userData.near?-1.25:2.3)+w/2),L.top,o.userData.near?-fracRow(FOUNT_F):-(row+(d-1)/2));scene.add(o);props.push({o,last:row+d});sideCur[side]=row+d+(vr()<.35?1:0)}}
 let landmarks={};
 const fracRow=f=>{for(let i=1;i<MAPF.length;i++){const[a,fa]=MAPF[i-1],[b,fb]=MAPF[i];if(f<=fb)return Math.round(lerp(a,b,(f-fa)/(fb-fa)))}return 215};
 const REAL_SRC=[ // [name, frac along Washington Rd (OSM), side: -1 west / 1 east, style, depth rows]
@@ -1282,8 +1308,8 @@ const CLUBS=[ // [name, side (-1 west/south, 1 east/north), row offset from Pros
  ['Cloister Inn',1,17,'cloister',4,'Cloister. The floaters and boaters: crew, swim, sailing. The only hot tub on the Street.'],
 ];
 const PROS_F=.655,FOUNT_F=.795;/* Fountain of Freedom right in front of Robertson Hall; the zodiac ring a few rows on */
-const spStarts=()=>{const f=fracRow(FOUNT_F);return[f-2,f+9-3]};
-function spAt(r){const f=fracRow(FOUNT_F);if(Math.abs(r-f)<=2)return{k:'ff',dy:r-f};if(Math.abs(r-f-9)<=3)return{k:'zod',dy:r-f-9};return null}let PROS=fracRow(PROS_F);
+const spStarts=()=>{const f=fracRow(FOUNT_F);return[f-3,f+10-3]};
+function spAt(r){const f=fracRow(FOUNT_F);if(Math.abs(r-f)<=3)return{k:'ff',dy:r-f};if(Math.abs(r-f-10)<=3)return{k:'zod',dy:r-f-10};return null}let PROS=fracRow(PROS_F);
 const litW=()=>winMats.get('lit')||(winMats.set('lit',new THREE.MeshStandardMaterial({color:0x221a14,emissive:0xffc27a,emissiveIntensity:0,roughness:.1,metalness:.3})),winMats.get('lit'));
 const prism=(w,h,len)=>G_(`pr${w},${h},${len}`,()=>{const sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(0,h);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});g.translate(0,0,-len/2);return g});
 const hip=(w,h,d)=>G_(`hp${w},${h},${d}`,()=>{const g=new THREE.ConeGeometry(Math.SQRT1_2,1,4,1);g.rotateY(Math.PI/4);g.translate(0,.5,0);g.scale(w,h,d);return g});
@@ -1410,16 +1436,16 @@ function mkProsSign(){const g=new THREE.Group();rod(g,new THREE.Vector3(0,0,0),n
   const m=MC.get('prosS')||(MC.set('prosS',new THREE.MeshStandardMaterial({map:signTex('PROSPECT AVE',{bg:'#1f6a3a',fg:'#ffffff',border:'#ffffff',font:'800 64px "Barlow Condensed",Impact,sans-serif'}),roughness:.5})),MC.get('prosS'));
   const m2=MC.get('prosS2')||(MC.set('prosS2',new THREE.MeshStandardMaterial({map:signTex('THE STREET',{bg:'#111',fg:'#f58025',border:'#f58025',font:'800 64px "Barlow Condensed",Impact,sans-serif'}),roughness:.5})),MC.get('prosS2'));
   const b=M(box(1.6,.38,.05),m,g,0,2.15,0);const b2=M(box(1.3,.3,.05),m2,g,0,1.72,0);return g}
-let REAL=null;function realReset(){REAL={'-1':[],'1':[]};PROS=fracRow(PROS_F);for(const[n,f,sd,st,dd]of REAL_SRC)REAL[sd].push({n,row:fracRow(f),st,d:dd,done:0,nassau:st==='firestone'||st==='nassauhall'});
+let REAL=null;function realReset(){REAL={'-1':[],'1':[]};PROS=fracRow(PROS_F);for(const[n,f,sd,st,dd]of REAL_SRC)REAL[sd].push({n,row:fracRow(f),st,d:dd,done:0,nassau:st==='firestone'||st==='nassauhall',pri:st==='rob'});
   for(const[n,sd,o,st,dd,j]of CLUBS)REAL[sd].push({n,row:PROS+o,st,d:dd,done:0,club:1,joke:j});for(const k of['-1','1'])REAL[k].sort((a,b)=>a.row-b.row)}
 function clubToast(){if(G.state!=='play'||!REAL)return;G.seenClub=G.seenClub||{};
   if(P.row>=PROS-2&&P.row<PROS+2&&!G.seenClub.pros){G.seenClub.pros=1;G.clubT=G.runT;toast('Prospect Avenue. The Street. Eleven eating clubs, zero sleep, one very long Lawnparties.',4200);return}
   if(G.runT-(G.clubT??-99)<2.6)return;const c=[...REAL['-1'],...REAL['1']].filter(b=>b.club&&!G.seenClub[b.n]&&Math.abs(b.row-P.row)<=2).sort((a,b)=>a.row-b.row)[0];
   if(c){G.seenClub[c.n]=1;G.clubT=G.runT;const el=$('#club');const[a,...r]=c.joke.split('. ');el.innerHTML=`<div class="eb">The Street · ${c.n}</div><p>${c.joke.slice(a.length+2)||c.joke}</p>`;el.classList.add('on');clearTimeout(G.clubTO);G.clubTO=setTimeout(()=>el.classList.remove('on'),4600)}}
-function REAL_AT(side,row){if(!REAL)realReset();return REAL[side].find(b=>!b.done&&b.row<=row+1&&b.row>=row-(b.club?24:14))}
+function REAL_AT(side,row){if(!REAL)realReset();return REAL[side].find(b=>b.pri&&!b.done&&b.row<=row+1&&b.row>=row-3)||REAL[side].find(b=>!b.done&&b.row<=row+1&&b.row>=row-(b.club?24:14))}
 function mkPlate(n){const k='pl'+n;const g=new THREE.Group();M(box(.16,.55,1.5),MAT.stone,g,0,.27,0);const m=MC.get(k)||(MC.set(k,new THREE.MeshStandardMaterial({map:signTex(n.toUpperCase(),{bg:'#d8cfbe',fg:'#3a2e22',border:'#b9ad98',font:'bold 40px Georgia,serif'}),roughness:.8})),MC.get(k));const pl=M(G_('plq',()=>new THREE.PlaneGeometry(1.4,.35)),m,g,-.085,.32,0,false);pl.rotation.y=-Math.PI/2;return g}
 function mkReal(b,d,side,r){const st=b.st;if(b.club){const FL=4.8;const B=mkClub(st,FL,side);const wr=new THREE.Group();B.g.rotation.y=side*Math.PI/2;B.g.scale.x=Math.min(1,2.7/B.w);B.g.position.z=-.6;wr.add(B.g);return{g:wr,w:FL}}const fin=g=>{g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g};
-  if(st==='rob')return{g:mkRobertson(d),w:5};if(st==='nassauhall')return{g:mkNassauHall(d),w:6};if(st==='fine')return{g:mkTower(),w:2.2};if(st==='boat')return{g:mkBoathouse(d),w:5};
+  if(st==='rob'){const g=mkRobertson(d);g.userData.near=1;return{g,w:6.4}}if(st==='nassauhall')return{g:mkNassauHall(d),w:6};if(st==='fine')return{g:mkTower(),w:2.2};if(st==='boat')return{g:mkBoathouse(d),w:5};
   if(st==='gothic'||st==='frist'||st==='arch'||st==='firestone'){const w=st==='frist'||st==='firestone'?6:4+((r()*2)|0),h=st==='firestone'?4:3.2+r()*1.2;const g=mkBuilding('gothic',w,d,h,side,()=>st==='firestone'?.1:r());
     if(st==='arch'){M(box(w+.2,1.2,1.4),MAT.stone,g,0,h+.6,0);const t=M(box(2,3.2,2),MAT.stone,g,0,h+1.6,0)}
     if(st==='firestone'){M(box(2,3,2),MAT.stone,g,-side*(w/2-1.2),h+1.5,0);for(let i=0;i<4;i++)M(box(.35,.5,.35),MAT.stone,g,-side*(w/2-1.2)+(i%2?.8:-.8),h+3.2,i<2?.8:-.8)}
@@ -1960,6 +1986,8 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   grade.uniforms.tilt.value=lerp(.15,.45,k);scene.fog.near=lerp(24,camD*1.7,k);scene.fog.far=lerp(115,camD*4.5,k);grade.uniforms.time.value=nowMs/1000;
   const sf=k>.5?focus:tL;sun.position.copy(sf).addScaledVector(env.sunDir,40);sun.target.position.copy(sf);if(k<.5){sun.target.position.set(0,0,-6);sun.position.copy(sun.target.position).addScaledVector(env.sunDir,40)}
   water.visible=pr<40;if(water.visible)water.material.uniforms.time.value+=dt*.6;
+  if(MC.has('pool')){const n=MC.get('pool').normalMap;n.offset.x+=dt*.018;n.offset.y+=dt*.011}
+  if(FX.length){const t=U.time.value;for(let i=FX.length-1;i>=0;i--){let o=FX[i].o;while(o&&o!==scene)o=o.parent;if(!o){if(performance.now()-FX[i].b>8000)FX.splice(i,1);continue}FX[i].f(t)}}
   updParts(dt);updAmbient(dt,U.time.value,focus);
   raceTick(rdt);composer.render();if(G.shotAt&&performance.now()>=G.shotAt){G.shotAt=0;grabShot()}pkTick(rdt);
   /* adaptive resolution */
@@ -1969,7 +1997,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
 (async()=>{try{await Promise.race([document.fonts.load('800 64px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))])}catch{}
   applyTod(0,true);toTitle();requestAnimationFrame(frame);
   setTimeout(()=>{const b=$('#boot');b.style.opacity=0;setTimeout(()=>b.remove(),600)},200);
-  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard,mkClub,mkZodRing,mkFreedom,mkZodHead,mkStore,set storeI(v){storeI=v}}})();
+  window.__wr={get PROS(){return PROS},get plans(){return plans},ensurePlans,G,get P(){return P},move,start,lanes,env,die,mkPerson,mkPlayer,makeMover,scene,THREE,makeCard,mkClub,mkZodRing,mkFreedom,mkZodHead,mkStore,mkRobertson,set storeI(v){storeI=v}}})();
 </script>
 </body>
 </html>
