@@ -1724,7 +1724,7 @@ function pkInit(){const cv=$('#pkc');if(!cv||PK.r)return;try{PK.r=new THREE.WebG
   const rim=new THREE.DirectionalLight(0x9ab8ff,2.4);rim.position.set(-2.5,2,-2.5);PK.scene.add(rim);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,40),new THREE.MeshStandardMaterial({color:0x2a2220,roughness:.6,metalness:.1}));disc.rotation.x=-Math.PI/2;disc.receiveShadow=true;PK.scene.add(disc);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.6,.64,48),new THREE.MeshBasicMaterial({color:0xf58025}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;PK.scene.add(ring);
-  const st=$('.stage');st.addEventListener('pointerdown',e=>{PK.drag={x:e.clientX,r:PK.rot,t:performance.now()};st.setPointerCapture(e.pointerId)});
+  const st=$('.stage');st.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;PK.drag={x:e.clientX,r:PK.rot,t:performance.now()};st.setPointerCapture(e.pointerId)});
   st.addEventListener('pointermove',e=>{if(!PK.drag)return;PK.rot=PK.drag.r+(e.clientX-PK.drag.x)*.012});
   st.addEventListener('pointerup',e=>{if(!PK.drag)return;const dx=e.clientX-PK.drag.x,dt=performance.now()-PK.drag.t;PK.drag=null;if(Math.abs(dx)>50&&dt<450)pkGo(dx<0?1:-1)});
   $('#pkL').addEventListener('click',e=>{e.stopPropagation();pkGo(-1)});$('#pkR').addEventListener('click',e=>{e.stopPropagation();pkGo(1)});
