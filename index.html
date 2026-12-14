@@ -1797,13 +1797,17 @@ async function raceHost(){raceLeave();$('#race').classList.add('on');rStat('Sett
       c.on('data',m=>rOnHost(c.peer,m));c.on('close',()=>{RACE.conns.delete(c.peer);const p=RACE.players.get(c.peer);if(p&&RACE.on&&!RACE.ended&&G.state==='play')toast(`${p.name} left the room.`,2600);rDrop(c.peer);rBcast({t:'gone',id:c.peer});rPushRoster()})})});
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<4){pr.destroy();tryOne(n+1)}else rStat('Race service error: '+(e.type||e.message)+'. Try again.',1)})};tryOne(0)}
 async function raceJoin(){const code=($('#rcode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<5){rStat('Codes are 5 letters/numbers.',1);return}
-  raceLeave();$('#race').classList.add('on');rStat('Connecting to '+code+'…');try{await loadPeer()}catch(e){rStat(e.message,1);return}
-  const pr=new Peer();RACE.peer=pr;RACE.host=false;
-  pr.on('open',id=>{RACE.me=id;const c=pr.connect(rPid(code),{reliable:true});
-    c.on('open',()=>{RACE.conns.set('host',c);RACE.code=code;c.send({t:'hi',...myInfo()});rStat('');rRoom()});
-    c.on('data',rOnGuest);c.on('close',()=>{if(!RACE.peer)return;toast('The host closed the room.',3000);rStat('The host closed the room.',1);const was=RACE.on;raceLeave();if(was||G.state==='dead')toTitle()});
-    setTimeout(()=>{if(!c.open&&RACE.peer===pr)rStat('No room found for '+code+'. Check the code.',1)},9000)});
-  pr.on('error',e=>rStat(e.type==='peer-unavailable'?'No room found for '+code+'. Check the code.':'Race service error: '+(e.type||e.message),1))}
+  if(RACE.peer&&!RACE.host&&!RACE.code&&RACE.joining===code)return;/* already connecting to this code: a 2nd Join/Enter would tear down the attempt in progress */
+  raceLeave();RACE.joining=code;$('#race').classList.add('on');rStat('Connecting to '+code+'…');try{await loadPeer()}catch(e){rStat(e.message,1);return}
+  const pr=new Peer();RACE.peer=pr;RACE.host=false;let joined=false;const live=()=>RACE.peer===pr;
+  pr.on('open',id=>{if(!live())return;RACE.me=id;const c=pr.connect(rPid(code),{reliable:true});
+    c.on('open',()=>{if(!live())return;joined=true;RACE.conns.set('host',c);RACE.code=code;c.send({t:'hi',...myInfo()});rStat('');rRoom()});
+    c.on('data',rOnGuest);c.on('close',()=>{if(!live())return;toast('The host closed the room.',3000);rStat('The host closed the room.',1);const was=RACE.on;raceLeave();if(was||G.state==='dead')toTitle()});
+    /* the room was found (no peer-unavailable yet) but the direct link is slow: say so instead of "no room" */
+    setTimeout(()=>{if(!joined&&live())rStat('Found the room, still connecting… (slow network or firewall)',1)},9000);
+    setTimeout(()=>{if(!joined&&live()){RACE.joining='';rStat('Couldn’t connect to '+code+'. The room exists, but your networks can’t reach each other. Try another Wi-Fi or a hotspot.',1)}},25000)});
+  /* PeerJS can fire late errors (e.g. peer-unavailable) after the data channel is already open; once joined, the room works, so don't overwrite the lobby with "No room found" */
+  pr.on('error',e=>{console.warn('[race] guest peer error',e.type,e);if(!live()||joined)return;RACE.joining='';rStat(e.type==='peer-unavailable'?'No room found for '+code+'. Check the code.':'Race service error: '+(e.type||e.message),1)})}
 function rState(id,m){const p=RACE.players.get(id);if(!p)return;const was=p.alive;Object.assign(p,{row:+m.r||0,x:+m.x||0,alive:!!m.a,max:m.m|0,score:m.sc|0,fin:+m.f||0});
   if(was&&!p.alive&&RACE.on&&G.state==='play'&&RACE.racers.includes(id))toast(`${p.name} went down at lane ${p.max}.`,2400)}
 function rOnHost(id,m){if(!m||typeof m!=='object')return;
