@@ -1805,7 +1805,7 @@ const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302'
   {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
 const PEER_OPTS={config:{iceServers:ICE}};
 /* Metered Open Relay: fetch fresh TURN creds (nearest servers) before connecting; fall back to the static list if it's slow or down */
-const METERED={app:'',key:''};
+const METERED={app:'washingtonroad',key:'ad418730130de75270f82bd3c5dd9500e5fa'};/* REST key: only reads the "game" credential's iceServers */
 async function iceReady(){if(!METERED.app||!METERED.key||PEER_OPTS._fresh)return;try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),4000);
   const r=await fetch(`https://${METERED.app}.metered.live/api/v1/turn/credentials?apiKey=${METERED.key}`,{signal:ac.signal});clearTimeout(t);const list=await r.json();
   if(Array.isArray(list)&&list.length){PEER_OPTS.config={iceServers:[...list,...ICE]};PEER_OPTS._fresh=1;console.info('[race] TURN ready',list.length)}}catch(e){console.warn('[race] TURN fetch failed, using fallback',e)}}
