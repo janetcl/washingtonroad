@@ -1791,7 +1791,7 @@ function rRoom(){$('#race').classList.add('on');rView(1);$('#rcodeBig').textCont
 function raceOpen(code){if(RACE.peer&&RACE.code){rRoom();return}$('#race').classList.add('on');rView(0);rStat('');if(code){$('#rcode').value=code;raceJoin()}else setTimeout(()=>{try{$('#rcode').focus({preventScroll:true})}catch{}},60)}
 function raceLeave(){try{for(const c of RACE.conns.values())c.close()}catch{}try{RACE.peer&&RACE.peer.destroy()}catch{}RACE.peer=null;RACE.conns.clear();RACE.code='';RACE.connecting=false;RACE.joining='';RACE.inRace=false;RACE.last=null;
   raceOff();for(const id of[...RACE.players.keys()])rDrop(id);$('#race').classList.remove('on')}
-async function raceHost(){raceLeave();$('#race').classList.add('on');rStat('Setting up the room…');try{await loadPeer()}catch(e){rStat(e.message,1);return}
+async function raceHost(){raceLeave();$('#race').classList.add('on');rStat('Setting up the room…');try{await Promise.all([loadPeer(),iceReady()])}catch(e){rStat(e.message,1);return}
   const tryOne=n=>{const code=[...Array(5)].map(()=>RCH[(Math.random()*RCH.length)|0]).join('');const pr=new Peer(rPid(code),PEER_OPTS);RACE.peer=pr;RACE.host=true;
     pr.on('open',()=>{RACE.code=code;RACE.me='host';rAdd('host',myInfo());rStat('');rRoom()});
     pr.on('connection',c=>{c.on('open',()=>{if(RACE.players.size>=RMAX){try{c.send({t:'full'})}catch{}setTimeout(()=>c.close(),300);return}RACE.conns.set(c.peer,c);
@@ -1799,16 +1799,22 @@ async function raceHost(){raceLeave();$('#race').classList.add('on');rStat('Sett
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<4){pr.destroy();tryOne(n+1)}else rStat('Race service error: '+(e.type||e.message)+'. Try again.',1)})};tryOne(0)}
 /* ICE: STUN finds a direct path; TURN relays when networks block that (school/work Wi-Fi, some carriers).
    PeerJS's free relay is best-effort. For reliable cross-network joins, put your own TURN creds in TURN (e.g. from a TURN provider). */
-const TURN=[];
+/* Metered relay (credential "game" in the washingtonroad app). Public by design; rotate in the Metered dashboard if abused. */
+const TURN=[{urls:'stun:stun.relay.metered.ca:80'},{urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'724419f9530f79339e68e9c2',credential:'NwnE/08OqltzT+z0'}];
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN,
   {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
 const PEER_OPTS={config:{iceServers:ICE}};
+/* Metered Open Relay: fetch fresh TURN creds (nearest servers) before connecting; fall back to the static list if it's slow or down */
+const METERED={app:'',key:''};
+async function iceReady(){if(!METERED.app||!METERED.key||PEER_OPTS._fresh)return;try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),4000);
+  const r=await fetch(`https://${METERED.app}.metered.live/api/v1/turn/credentials?apiKey=${METERED.key}`,{signal:ac.signal});clearTimeout(t);const list=await r.json();
+  if(Array.isArray(list)&&list.length){PEER_OPTS.config={iceServers:[...list,...ICE]};PEER_OPTS._fresh=1;console.info('[race] TURN ready',list.length)}}catch(e){console.warn('[race] TURN fetch failed, using fallback',e)}}
 /* guest: go straight to the lobby, connect in the background, retry once, and only drop back to the code screen on a real failure */
 async function raceJoin(){const code=($('#rcode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<5){rStat('Codes are 5 letters/numbers.',1);return}
   if(RACE.peer&&!RACE.host&&!RACE.code&&RACE.joining===code)return;/* already connecting to this code */
   raceLeave();RACE.joining=code;RACE.connecting=true;
   $('#race').classList.add('on');rView(1);$('#rcodeBig').textContent=code;$('#rname').value=rName;rLobby();
-  try{await loadPeer()}catch(e){RACE.connecting=false;rView(0);rStat(e.message,1);return}
+  try{await Promise.all([loadPeer(),iceReady()])}catch(e){RACE.connecting=false;rView(0);rStat(e.message,1);return}
   const pr=new Peer(PEER_OPTS);RACE.peer=pr;RACE.host=false;let joined=false,tries=0;const live=()=>RACE.peer===pr;const t0=performance.now();
   const fail=msg=>{if(!live()||joined)return;RACE.joining='';RACE.connecting=false;rView(0);$('#rcode').value=code;rStat(msg,1)};
   const dial=()=>{tries++;const c=pr.connect(rPid(code),{reliable:true});console.info('[race] dialing',code,'attempt',tries);
