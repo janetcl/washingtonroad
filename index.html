@@ -53,7 +53,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 .rskins{display:flex;gap:8px;flex-wrap:wrap}.rsk{display:flex;align-items:center;gap:8px;border:1.5px solid var(--rule);border-radius:99px;padding:5px 12px 5px 5px;background:rgba(12,10,9,.55);color:#fff;font:600 14px var(--sans)}
 .rsk i{width:26px;height:26px;border-radius:50%;display:block}.rsk[aria-pressed=true]{border-color:var(--o2);background:rgba(231,117,0,.22)}.rsk:disabled{opacity:.35}
 #rlast{background:#121212;border-radius:6px;padding:12px 14px;display:grid;gap:4px;font:600 15px var(--sans)}#rlast[hidden]{display:none}#rlast b{font:800 18px var(--disp);letter-spacing:.04em;color:var(--o2)}
-#rstart[hidden]{display:none}#rstart:disabled{opacity:.45}.rv{display:grid;gap:12px}.rv[hidden]{display:none}
+#rstart[hidden]{display:none}#rstart:disabled{opacity:.45}#rready[hidden]{display:none}#rready:disabled{opacity:.45}#rready.on{background:linear-gradient(#3aa46a,#2a7f50);border-color:#3aa46a;color:#fff}.rv{display:grid;gap:12px}.rv[hidden]{display:none}
 .rjoin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 #rcode{font:800 30px var(--disp);letter-spacing:.2em;text-transform:uppercase;text-align:center;background:rgba(255,255,255,.08);border:1.5px solid var(--rule);border-radius:6px;color:#fff;padding:10px;min-width:0}
 #rcode:focus{outline:none;border-color:var(--o2)}
@@ -361,6 +361,7 @@ body.playing .topr{display:none}
       <div class="rlab">Your student</div><div id="rskins" class="rskins"></div></div>
     <div id="rlast" hidden></div>
     <button class="btn" id="rstart" hidden>Start race<small id="rstartS">Everyone starts together</small></button>
+    <button class="btn" id="rready" hidden><span id="rreadyT">I’m ready</span><small id="rreadyS">Tap when you’re set</small></button>
   </div>
   <p id="rstat" class="rstat"></p>
   <button class="pill" id="rclose">Leave</button>
@@ -1783,7 +1784,7 @@ function rView(n){$('#rv0').hidden=n!==0;$('#rv1').hidden=n!==1}
 function myInfo(){return{name:cleanName(rName),skin}}
 function rSendHost(m){const c=[...RACE.conns.values()][0];try{if(c&&c.open)c.send(m)}catch{}}
 function rBcast(m,except){for(const[id,c]of RACE.conns)if(id!==except)try{if(c.open)c.send(m)}catch{}}
-function rRoster(){return[...RACE.players.values()].map(p=>({id:p.id,name:p.name,skin:p.skin,col:p.col}))}
+function rRoster(){return[...RACE.players.values()].map(p=>({id:p.id,name:p.name,skin:p.skin,col:p.col,ready:!!p.ready}))}
 function rPushRoster(){if(RACE.host){rBcast({t:'roster',list:rRoster(),inRace:RACE.inRace});rLobby()}}
 function rAdd(id,info){const used=new Set([...RACE.players.values()].map(p=>p.col));const col=RCOL.find(c=>!used.has(c))||RCOL[0];const p=RACE.players.get(id)||{id,col,row:0,x:0,alive:false,max:0,score:0,fin:0,ghost:null};p.name=cleanName(info.name);p.skin=SKINS.some(s=>s.k===info.skin)?info.skin:'frosh';RACE.players.set(id,p);return p}
 function rDrop(id){const p=RACE.players.get(id);if(!p)return;if(p.ghost)scene.remove(p.ghost);RACE.players.delete(id)}
@@ -1834,10 +1835,11 @@ function rState(id,m){const p=RACE.players.get(id);if(!p)return;const was=p.aliv
   if(was&&!p.alive&&RACE.on&&(G.state==='play'||G.state==='spectate')&&RACE.racers.includes(id))toast(`${p.name} went down at lane ${p.max}.`,2400)}
 function rOnHost(id,m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'||m.t==='me'){rAdd(id,m);if(m.t==='hi')try{RACE.conns.get(id).send({t:'welcome',seed:RACE.seed,last:RACE.last})}catch{}rPushRoster();if(RACE.on)rGhosts()}
-  else if(m.t==='s'){rState(id,m);rBcast({...m,id},id)}}
+  else if(m.t==='s'){rState(id,m);rBcast({...m,id},id)}
+  else if(m.t==='ready'){const p=RACE.players.get(id);if(p){p.ready=!!m.v;rPushRoster()}}}
 function rOnGuest(m){if(!m||typeof m!=='object')return;
   if(m.t==='roster'){const keep=new Set(m.list.map(p=>p.id));for(const id of[...RACE.players.keys()])if(!keep.has(id))rDrop(id);
-    for(const q of m.list){const p=rAdd(q.id,q);p.col=q.col}RACE.inRace=!!m.inRace;rLobby();if(RACE.on)rGhosts()}
+    for(const q of m.list){const p=rAdd(q.id,q);p.col=q.col;p.ready=!!q.ready}RACE.inRace=!!m.inRace;rLobby();if(RACE.on)rGhosts()}
   else if(m.t==='welcome'){RACE.last=m.last||null;rLobby()}
   else if(m.t==='full'){rStat('That room is full (8 players).',1)}
   else if(m.t==='go'){RACE.seed=m.seed|0;RACE.racers=m.ids||[];rCountdown()}
@@ -1861,7 +1863,7 @@ function rlLayout(){const list=[...RACE.players.values()],n=list.length;const cv
   list.forEach((p,i)=>{const m=RL.ms.get(p.id);if(!m)return;const so=two&&front===back?gap*.25:0;if(i<back){m.tx=(i-(back-1)/2)*gap-so;m.tz=two?-1.5:0}else{const j=i-back;m.tx=(j-(front-1)/2)*gap+so;m.tz=.7}});
   $('.rstage').classList.toggle('crowd',two||n*90>w);const per=two?back:n;const span=Math.max(2.4,(per-1)*gap+1.2);const vf=Math.tan(13*Math.PI/180);const sp2=span+(two?gap*.5:0);const d=Math.max(sp2/(2*vf*asp),(two?3.6:1.9)/(2*vf))+.6;
   RL.cam.position.set(0,two?1.2+d*.55:1.25+d*.12,two?d*.85:d);RL.cam.lookAt(0,two?.2:.62,two?-.45:0);return list}
-function rlTags(){const list=[...RACE.players.values()];$('#rtags').innerHTML=list.map(p=>`<div class="rtag${p.id===RACE.me?' me':''}" data-id="${esc(p.id)}" style="color:${p.col}"><b><span>${esc(p.name)}</span></b><small>${p.id===RACE.me?'you · ':''}${esc((SKINS.find(s=>s.k===p.skin)||SKINS[0]).n)}${p.id==='host'?' · host':''}</small></div>`).join('')}
+function rlTags(){const list=[...RACE.players.values()];$('#rtags').innerHTML=list.map(p=>`<div class="rtag${p.id===RACE.me?' me':''}" data-id="${esc(p.id)}" style="color:${p.col}"><b><span>${esc(p.name)}</span></b><small>${p.id===RACE.me?'you · ':''}${esc((SKINS.find(s=>s.k===p.skin)||SKINS[0]).n)}${p.id==='host'?' · host':p.ready?' · ✓ ready':''}</small></div>`).join('')}
 function rlTick(dt){if(!RL.r||!$('#race').classList.contains('on')||$('#rv1').hidden)return;const cv=RL.r.domElement,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*RL.r.getPixelRatio())||cv.height!==Math.round(h*RL.r.getPixelRatio())){RL.r.setSize(w,h,false);RL.cam.aspect=w/h;RL.cam.updateProjectionMatrix()}
   rlLayout();const t=performance.now()/1000;const v=new THREE.Vector3();
@@ -1874,12 +1876,13 @@ function rLobby(){if($('#rv1').hidden&&!$('#race').classList.contains('on'))retu
   rlSync();
   $('#rskins').innerHTML=SKINS.map(s=>`<button class="rsk" data-k="${s.k}" aria-pressed="${s.k===skin}" ${skUn(s)?'':'disabled title="Locked"'}><i style="background:${s.c}"></i>${esc(s.n)}</button>`).join('');
   const L=RACE.last;$('#rlast').hidden=!L;if(L)$('#rlast').innerHTML='<b>LAST RACE</b>'+L.map((r,i)=>`<div>${i+1}. ${esc(r.name)} · ${r.fin?'reached Nassau Hall':r.max+' lanes'}</div>`).join('');
-  const st=$('#rstart');st.hidden=!RACE.host;if(RACE.host){const n=list.length;st.disabled=n<2||RACE.inRace;$('#rstartS').textContent=RACE.inRace?'Waiting for everyone to finish the current race…':n<2?'Waiting for someone to join…':`${n} players · everyone starts together`}
+  const st=$('#rstart');st.hidden=!RACE.host;if(RACE.host){const n=list.length;st.disabled=n<2||RACE.inRace;$('#rstartS').textContent=RACE.inRace?'Waiting for everyone to finish the current race…':n<2?'Waiting for someone to join…':(()=>{const rd=list.filter(p=>p.id==='host'||p.ready).length;return rd===n?`${n} players · everyone’s ready`:`${rd} of ${n} ready · you can start anyway`})()}
+  {const rr=$('#rready'),me=RACE.players.get(RACE.me);rr.hidden=RACE.host||!!RACE.connecting||!me;rr.disabled=!!RACE.inRace;rr.classList.toggle('on',!!(me&&me.ready));$('#rreadyT').textContent=me&&me.ready?'Ready ✓':'I’m ready';$('#rreadyS').textContent=me&&me.ready?'Tap to undo':'Tap when you’re set'}
   if(!RACE.host)rStat(RACE.connecting?'Joining the room…':RACE.inRace?'A race is running. You’ll be in the next one.':'Waiting for the host to start the race…')}
 function rSetMe(){const me=RACE.players.get(RACE.me);if(me){me.name=cleanName(rName);me.skin=skin}if(RACE.host)rPushRoster();else rSendHost({t:'me',...myInfo()})}
 function raceGo(){if(!RACE.host||RACE.inRace||RACE.players.size<2)return;RACE.seed=(Math.random()*1e9)|0;RACE.racers=[...RACE.players.keys()];rBcast({t:'go',seed:RACE.seed,ids:RACE.racers});rCountdown()}
 function rCountdown(){$('#race').classList.remove('on');$('#dead').classList.remove('on');$('#title').classList.remove('on');RACE.inRace=true;
-  for(const p of RACE.players.values())Object.assign(p,{row:0,x:0,alive:RACE.racers.includes(p.id),max:0,score:0,fin:0});const el=$('#rcd');let n=3;el.textContent=n;el.classList.add('on');SFX.bump();
+  for(const p of RACE.players.values())Object.assign(p,{row:0,x:0,alive:RACE.racers.includes(p.id),max:0,score:0,fin:0,ready:false});const el=$('#rcd');let n=3;el.textContent=n;el.classList.add('on');SFX.bump();
   const iv=setInterval(()=>{n--;if(n>0){el.textContent=n;SFX.bump()}else{clearInterval(iv);el.textContent='GO';SFX.horn();setTimeout(()=>el.classList.remove('on'),550);start('race')}},800)}
 function rGhosts(){for(const p of RACE.players.values()){if(p.id===RACE.me||!RACE.racers.includes(p.id)){if(p.ghost){scene.remove(p.ghost);p.ghost=null}continue}if(p.ghost&&p.ghostSkin===p.skin)continue;if(p.ghost)scene.remove(p.ghost);
   const rig=mkPlayer(p.skin);rig.g.traverse(o=>{if(o.isMesh){const ms=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.transparent=true;c.opacity=.55;c.depthWrite=false;return c});o.material=ms.length===1?ms[0]:ms;o.castShadow=false}});
@@ -1921,7 +1924,7 @@ function raceTick(dt){if(!RACE.peer)return;rlTick(dt);const me=RACE.players.get(
       e.innerHTML=(RACE.ended?(S[0]&&S[0].id===RACE.me?'🏆 You win! ':`${esc(S[0]?.name||'')} wins. `):'Still running… ')+'<span style="font-weight:600;font-size:17px;display:block;margin-top:4px">'+S.map((p,i)=>`${i+1}. ${esc(p.name)}${p.id===RACE.me?' (you)':''} · ${p.fin?'Nassau Hall':p.max+' lanes'}${p.alive&&!p.fin?' · running':''}`).join('<br>')+'</span>'}}}
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 $('#raceb').onclick=()=>raceOpen();$('#rhost').onclick=raceHost;$('#rjoin').onclick=raceJoin;$('#rcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();raceJoin()}});
-$('#rclose').onclick=()=>{raceLeave();if(G.state==='dead')toTitle()};$('#rstart').onclick=raceGo;
+$('#rclose').onclick=()=>{raceLeave();if(G.state==='dead')toTitle()};$('#rstart').onclick=raceGo;$('#rready').onclick=()=>{const me=RACE.players.get(RACE.me);if(!me||RACE.host)return;me.ready=!me.ready;rSendHost({t:'ready',v:me.ready});rLobby();rlTags()};
 $('#rname').addEventListener('input',e=>{rName=e.target.value;store.set('rname',rName);clearTimeout(RACE.nT);RACE.nT=setTimeout(rSetMe,250)});
 $('#rskins').addEventListener('click',e=>{const b=e.target.closest('.rsk');if(!b||b.disabled)return;skin=b.dataset.k;store.set('skin',skin);PK.i=Math.max(0,SKINS.findIndex(s=>s.k===skin));try{pkRender()}catch{}rSetMe();rLobby()});
 $('#rlink').onclick=async()=>{const u=`https://${SITE}/?race=${RACE.code}`,b=$('#rlink');try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Race me on Washington Road',text:`Join my Washington Road race room: ${RACE.code}`,url:u});return}await navigator.clipboard.writeText(u);b.textContent='Copied!';setTimeout(()=>b.textContent='Copy invite link',1800)}catch{b.textContent=u}};
