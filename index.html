@@ -64,7 +64,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 #rclose{justify-self:start}
 #rcd{position:fixed;inset:0;display:none;place-items:center;font-size:min(40vw,260px);color:#fff;text-shadow:0 6px 30px #000a;z-index:30;pointer-events:none}#rcd.on{display:grid}
 #rbar{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;padding:7px 16px;font:800 16px var(--disp);letter-spacing:.04em;white-space:nowrap}
-#splat{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;opacity:0}#rbar[hidden]{display:none}#rspec{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;padding:8px 10px 8px 18px;font:700 16px var(--disp);letter-spacing:.03em;white-space:nowrap;pointer-events:auto;z-index:5}#rspec[hidden],#rspec [hidden]{display:none}#rspec b{color:var(--o2)}#rspec .pill{pointer-events:auto}#rbar .me{color:var(--o2)}#rbar .op{color:#8fd3ff}#rbar .vs{opacity:.55;font-size:13px}
+#rbar[hidden]{display:none}#rspec{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;padding:8px 10px 8px 18px;font:700 16px var(--disp);letter-spacing:.03em;white-space:nowrap;pointer-events:auto;z-index:5}#rspec[hidden],#rspec [hidden]{display:none}#rspec b{color:var(--o2)}#rspec .pill{pointer-events:auto}#rbar .me{color:var(--o2)}#rbar .op{color:#8fd3ff}#rbar .vs{opacity:.55;font-size:13px}
 #rres{font:800 22px var(--disp);letter-spacing:.02em;padding:10px 12px;border-radius:6px;background:#121212;color:#fff}#rres[hidden]{display:none}#rres.win{background:var(--o);color:#111}
 @media(max-width:860px){#rbar{top:auto;bottom:max(108px,calc(env(safe-area-inset-bottom) + 98px))}}
 #jumpb{display:none;position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:76px;height:76px;border-radius:50%;border:2px solid var(--o2);background:rgba(12,10,9,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;pointer-events:auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 13px var(--disp);letter-spacing:.06em;text-transform:uppercase;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -1625,7 +1625,7 @@ function resetRun(mode){
   if(P)scene.remove(P.rig.g);const rig=mkPlayer(skin);scene.add(rig.g);
   P={rig,x:0,row:0,fx:0,fr:0,tx:0,tr:0,t:1,dur:.12,face:Math.PI/2,queue:null,ride:null,rideOff:0,alive:true,vel:null,spin:null,bump:0,dy:0,jt:0,jh:0,hurdle:0};
   rig.g.rotation.y=P.face;
-  if(G.charge){scene.remove(G.charge.o.g);G.charge=null}harvClear();if(splatCv)splatCv.style.opacity=0;
+  if(G.charge){scene.remove(G.charge.o.g);G.charge=null}harvClear();
   Object.assign(G,{hNext:6,splatT:0,grace:0,seenArt:{},nextCharge:34,charge:null,mt:0,freeze:0,howled:0,cd:0,walkAt:-99,score:0,maxRow:0,picks:[],cc:0,combo:0,lastCC:-9,runT:0,idle:0,zone:0,death:null,ts:1,shake:0});
   const st=stats();G.official=mode==='daily'&&st.todayDay!==dayNo;
   grade.uniforms.desat.value=0;grade.uniforms.red.value=0;focus.set(0,0,0);env.tod=null;$('#combo').style.opacity=0;
@@ -1949,47 +1949,46 @@ function rShove(id,d){const msg={t:'bump',to:id,d,from:RACE.me};if(RACE.host){co
   const p=RACE.players.get(id);if(p&&p.ghost){p.gh&&(p.gh.t=Math.min(p.gh.t,.6));pop('Bump!',p.ghost.position.clone().add(new THREE.Vector3(0,1.3,0)),'#ffc23d','')}}
 function rBumped(from,d){if(G.state!=='play'||!P||!P.alive||!DIRS[d])return;const p=RACE.players.get(from);G.shake=.2;SFX.bump();toast(`${p?p.name:'Someone'} bumped you!`,1400);
   if(P.t>=1&&P.jt===0){P.pushed=1;move(d);P.pushed=0}else P.queue=d}
-/* ================= rival prototype (practice only): a Harvard student lobs tomatoes =================
-   A red circle marks where each tomato will land ~1s ahead. Get hit: your screen gets splattered and you hop slower for 2s.
-   Hop onto him: +50 and he runs back to Cambridge. */
-const TOM_M=new THREE.MeshStandardMaterial({color:0xd8261b,roughness:.32,metalness:0});let splatCv=null;
+/* ================= rival prototype (practice only): a Harvard student slings clam chowder =================
+   A pale ring marks where each bowl will land ~1s ahead. It leaves a slick puddle on that square for ~6s:
+   hop onto a puddle and you skid one extra square the same way. A direct hit slides you one square sideways.
+   Hop onto him: +50 and he runs back to Cambridge. Nothing covers the screen. */
+const CHOW_M=new THREE.MeshStandardMaterial({color:0xf0e4c4,roughness:.25,metalness:0}),BOWL_M=new THREE.MeshStandardMaterial({color:0xa51c30,roughness:.5});
 function mkHarvard(){const p=mkPerson({shirt:0xa51c30,pants:0x2a2a33,hair:0x3a2616,skin:0xe0ac85,hairStyle:'short'});
   const cv=document.createElement('canvas');cv.width=320;cv.height=72;const g=cv.getContext('2d');g.font='800 40px "Barlow Condensed",sans-serif';const nm='HARVARD',tw=g.measureText(nm).width+44;
   g.fillStyle='rgba(10,12,16,.82)';rrect(g,160-tw/2,4,tw,64,32);g.fill();g.fillStyle='#ff5a6e';g.textAlign='center';g.fillText(nm,160,51);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.set(1.4,.315,1);sp.position.y=1.7;sp.renderOrder=9;p.g.add(sp);
   p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});return p}
-function harvClear(){const H=G.harv;if(!H)return;scene.remove(H.p.g);for(const t of H.toms){scene.remove(t.m);scene.remove(t.ring)}G.harv=null}
-function splat(){const W=innerWidth,Hh=innerHeight;if(!splatCv){splatCv=document.createElement('canvas');splatCv.id='splat';document.body.appendChild(splatCv)}
-  splatCv.width=W;splatCv.height=Hh;const g=splatCv.getContext('2d');g.clearRect(0,0,W,Hh);const n=2+((rnd()*3)|0);
-  for(let b=0;b<n;b++){const cx=W*(.18+rnd()*.64),cy=Hh*(.12+rnd()*.5),R=Math.min(W,Hh)*(.11+rnd()*.13);g.fillStyle=`rgba(${190+rnd()*40|0},${16+rnd()*22|0},14,.94)`;
-    {const pts=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=R*(.78+rnd()*.38);pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*.88])}g.beginPath();for(let i=0;i<=14;i++){const p0=pts[i%14],p1=pts[(i+1)%14],mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;i?g.quadraticCurveTo(p0[0],p0[1],mx,my):g.moveTo(mx,my)}g.closePath();g.fill()}
-    for(let d=0;d<4;d++){const dx=cx+(rnd()-.5)*R*1.3,len=R*(.5+rnd()*1.7),w=R*(.07+rnd()*.1);g.fillRect(dx-w/2,cy,w,len);g.beginPath();g.arc(dx,cy+len,w*.75,0,Math.PI*2);g.fill()}
-    for(let d=0;d<16;d++){const a=rnd()*Math.PI*2,r=R*(1.05+rnd()*.9);g.beginPath();g.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,R*(.025+rnd()*.07),0,Math.PI*2);g.fill()}
-    g.fillStyle='rgba(255,226,150,.85)';for(let d=0;d<18;d++){const a=rnd()*Math.PI*2,r=R*rnd()*.68;g.beginPath();g.ellipse(cx+Math.cos(a)*r,cy+Math.sin(a)*r,R*.035,R*.02,a,0,Math.PI*2);g.fill()}
-    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(cx-R*.25,cy-R*.3,R*.32,R*.16,-.5,0,Math.PI*2);g.fill()}
-  splatCv.style.transition='none';splatCv.style.opacity='1';splatCv.style.transform='translateY(0)';void splatCv.offsetWidth;
-  splatCv.style.transition='opacity 2.4s ease-in .8s, transform 3.4s ease-in .2s';splatCv.style.opacity='0';splatCv.style.transform='translateY(7vh)';G.splatT=2}
+function harvClear(){const H=G.harv;if(H){scene.remove(H.p.g);for(const t of H.toms){scene.remove(t.m);scene.remove(t.ring)}G.harv=null}for(const s of G.slicks||[])scene.remove(s.m);G.slicks=[]}
+function slickAt(row,x){return(G.slicks||[]).find(s=>s.row===row&&Math.abs(s.x-x)<.55)}
+function skid(d,label){if(G.state!=='play'||!P.alive||P.t<1||P.jt>0)return;const before=P.x+','+P.row;move(d);if(P.x+','+P.row!==before||P.t<1){SFX.bump();pop(label,new THREE.Vector3(worldX(),1.4,-P.row),'#f0e4c4','')}}
 function rivalTick(dt){if(!P)return;
   if(G.grace>0){G.grace-=dt;if(P.rig)P.rig.g.visible=G.grace<=0||Math.sin(G.grace*26)>-.2}
   if(G.mode==='practice'&&G.state==='play'&&!G.harv&&G.maxRow>=(G.hNext??6)){for(let k=5;k<=8&&!G.harv;k++){const r=P.row+k,L=lanes.get(r);if(!L||!(L.type==='grass'||L.type==='path'))continue;
       const sd=rnd()<.5?-1:1,x=[sd*5,sd*4,-sd*5,-sd*4].find(c=>!L.blocked.has(c));if(x===undefined)continue;const p=mkHarvard();p.g.position.set(x,L.top,-r);scene.add(p.g);
-      G.harv={p,row:r,x,cd:1.1,toms:[],down:0,arm:0};if(!G.seenHarv){G.seenHarv=1;toast('A Harvard student is lobbing tomatoes. Dodge the red circle, or hop onto him to send him home.',4200)}}}
-  if(G.splatT>0){G.splatT-=dt;P.dur=.2}else P.dur=.12;
+      G.harv={p,row:r,x,cd:1.1,toms:[],down:0,arm:0};if(!G.seenHarv){G.seenHarv=1;toast('A Harvard student is slinging clam chowder. Step in a puddle and you’ll skid an extra square. Hop onto him to send him home.',4600)}}}
+  /* landing on a chowder slick: skid one more square the way you were going */
+  const landed=G.prevPT<1&&P.t>=1;G.prevPT=P.t;
+  if(landed&&G.state==='play'&&P.alive&&!P.ride&&slickAt(P.row,P.x)){const d=P.tr>P.fr?'up':P.tr<P.fr?'down':P.tx>P.fx?'right':'left';skid(d,'Skid!')}
+  for(let i=(G.slicks||[]).length-1;i>=0;i--){const s=G.slicks[i];s.t-=dt;s.m.material.opacity=Math.min(.92,s.t);if(s.t<=0){scene.remove(s.m);G.slicks.splice(i,1)}}
   const H=G.harv;if(!H)return;const g=H.p.g,px=worldX(),prow=P.t<1?(P.t<.5?P.fr:P.tr):P.row;
   if(!H.down){const a=Math.atan2(P.row-H.row,px-H.x);let d=a-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*8);
     H.arm=Math.max(0,H.arm-dt*3);if(H.p.arms&&H.p.arms[1])H.p.arms[1].rotation.z=H.arm>0?2.8*H.arm:lerp(H.p.arms[1].rotation.z,.1,.2);
-    if(G.state==='play'&&P.alive&&G.grace<=0&&P.row>=H.row-7&&P.row<=H.row+1){H.cd-=dt;if(H.cd<=0){H.cd=2.2+rnd()*.9;H.arm=1;const tr=P.t<1?P.tr:P.row,TL=lanes.get(tr),tx=TL&&TL.type==='water'?px:Math.round(P.t<1?P.tx:px),HL=lanes.get(H.row);
-      const m=new THREE.Mesh(sph(.13,12,10),TOM_M);m.castShadow=true;scene.add(m);const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.44,30),new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(tx,(TL?TL.top:0)+.04,-tr);scene.add(ring);
-      H.toms.push({m,ring,t:0,T:1,fx:H.x,fr:H.row,fy:(HL?HL.top:0)+1.35,tx,tr,ty:(TL?TL.top:0)+.12})}}
+    if(G.state==='play'&&P.alive&&G.grace<=0&&P.row>=H.row-7&&P.row<=H.row+1){H.cd-=dt;if(H.cd<=0){H.cd=2.4+rnd()*1;H.arm=1;const tr=P.t<1?P.tr:P.row,TL=lanes.get(tr);
+      if(TL&&TL.type!=='water'){const tx=Math.round(P.t<1?P.tx:px),HL=lanes.get(H.row);
+        const m=new THREE.Group();M(cyl(.16,.1,.12,14),BOWL_M,m,0,0,0);M(cyl(.14,.14,.02,14),CHOW_M,m,0,.06,0);m.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(m);
+        const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.42,30),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(tx,TL.top+.04,-tr);scene.add(ring);
+        H.toms.push({m,ring,t:0,T:1,fx:H.x,fr:H.row,fy:(HL?HL.top:0)+1.35,tx,tr,ty:TL.top+.1})}}}
     if(G.state==='play'&&P.alive&&P.t>=1&&P.row===H.row&&Math.abs(px-H.x)<.6){H.down=1;H.flee=Math.sign(H.x)||1;G.score+=50;updHud();G.shake=.15;SFX.pick?.(3);
       const wp=new THREE.Vector3(H.x,1.4,-H.row);pop('+50',wp,'#ffc23d','Sent back to Cambridge');burst(wp,26,{cols:[0xa51c30,0xffffff],spd:3,up:2.5,life:.7,size:.045,g:-6})}}
   else{g.position.x+=H.flee*dt*6.5;g.rotation.y=H.flee>0?0:Math.PI;walk(H.p,U.time.value*14,.9)}
   for(let i=H.toms.length-1;i>=0;i--){const t=H.toms[i];t.t+=dt;const e=Math.min(1,t.t/t.T);
-    t.m.position.set(lerp(t.fx,t.tx,e),lerp(t.fy,t.ty,e)+Math.sin(e*Math.PI)*2.3,-lerp(t.fr,t.tr,e));t.m.rotation.x+=dt*9;
-    t.ring.material.opacity=.25+.55*e*(.75+.25*Math.sin(t.t*24));t.ring.scale.setScalar(1.25-.35*e);
-    if(e>=1){scene.remove(t.m);scene.remove(t.ring);H.toms.splice(i,1);const wp=new THREE.Vector3(t.tx,t.ty,-t.tr);burst(wp,22,{cols:[0xd8261b,0xff5a3a,0xffe096],spd:3,up:1.6,life:.55,size:.05,g:-8});
-      if(G.state==='play'&&P.alive&&prow===t.tr&&Math.abs(px-t.tx)<.6){splat();SFX.bump();G.shake=.22;pop('SPLAT',new THREE.Vector3(px,1.5,-t.tr),'#ff4a3a','Tomato’d by Harvard')}}}
-  if(P.row>H.row+6||Math.abs(g.position.x)>C+7){harvClear();G.hNext=G.maxRow+14+((rnd()*10)|0)}}
+    t.m.position.set(lerp(t.fx,t.tx,e),lerp(t.fy,t.ty,e)+Math.sin(e*Math.PI)*2.3,-lerp(t.fr,t.tr,e));t.m.rotation.z+=dt*7;
+    t.ring.material.opacity=.2+.45*e;t.ring.scale.setScalar(1.25-.35*e);
+    if(e>=1){scene.remove(t.m);scene.remove(t.ring);H.toms.splice(i,1);const L=lanes.get(t.tr);const wp=new THREE.Vector3(t.tx,t.ty,-t.tr);burst(wp,16,{cols:[0xf0e4c4,0xffffff,0xa51c30],spd:2.2,up:1.2,life:.45,size:.04,g:-8});
+      if(L&&L.type!=='water'){const old=slickAt(t.tr,t.tx);if(old){old.t=6}else{const m=new THREE.Mesh(new THREE.CircleGeometry(.44,26),new THREE.MeshStandardMaterial({color:0xf0e4c4,roughness:.12,transparent:true,opacity:.92,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(t.tx,L.top+.03,-t.tr);m.scale.set(1,.85,1);L.g.parent&&scene.add(m);(G.slicks||(G.slicks=[])).push({row:t.tr,x:t.tx,m,t:6})}}
+      if(G.state==='play'&&P.alive&&prow===t.tr&&Math.abs(px-t.tx)<.6&&P.t>=1){skid(rnd()<.5?'left':'right','Chowder’d')}}}
+  if(P.row>H.row+6||Math.abs(g.position.x)>C+7){scene.remove(g);for(const t of H.toms){scene.remove(t.m);scene.remove(t.ring)}G.harv=null;G.hNext=G.maxRow+14+((rnd()*10)|0)}}
 function raceTick(dt){if(!RACE.peer)return;rlTick(dt);if(!RACE.host&&RACE.conns.size){RACE.pingT=(RACE.pingT??0)-dt;if(RACE.pingT<=0){RACE.pingT=2;rSendHost({t:'ping',c:performance.now()})}}const me=RACE.players.get(RACE.me);
   if(RACE.on&&P&&me){if(G.maxRow>=FINISH&&!me.fin)me.fin=(performance.now()-RACE.t0)/1000;Object.assign(me,{row:P.t<1?lerp(P.fr,P.tr,sm(P.t)):P.row,x:worldX(),alive:P.alive,max:G.maxRow,score:G.score});
     RACE.sendT-=dt;if(RACE.sendT<=0){RACE.sendT=.09;const m={t:'s',r:+me.row.toFixed(2),x:+me.x.toFixed(2),a:me.alive,m:me.max,sc:me.score,f:me.fin,j:P.jh>.02?+P.jh.toFixed(2):0};if(RACE.host)rBcast({...m,id:'host',k:+rClock().toFixed(3)});else rSendHost(m)}
