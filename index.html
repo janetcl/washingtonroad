@@ -1949,46 +1949,24 @@ function rShove(id,d){const msg={t:'bump',to:id,d,from:RACE.me};if(RACE.host){co
   const p=RACE.players.get(id);if(p&&p.ghost){p.gh&&(p.gh.t=Math.min(p.gh.t,.6));pop('Bump!',p.ghost.position.clone().add(new THREE.Vector3(0,1.3,0)),'#ffc23d','')}}
 function rBumped(from,d){if(G.state!=='play'||!P||!P.alive||!DIRS[d])return;const p=RACE.players.get(from);G.shake=.2;SFX.bump();toast(`${p?p.name:'Someone'} bumped you!`,1400);
   if(P.t>=1&&P.jt===0){P.pushed=1;move(d);P.pushed=0}else P.queue=d}
-/* ================= rival prototype (practice only): a Harvard student slings clam chowder =================
-   A pale ring marks where each bowl will land ~1s ahead. It leaves a slick puddle on that square for ~6s:
-   hop onto a puddle and you skid one extra square the same way. A direct hit slides you one square sideways.
-   Hop onto him: +50 and he runs back to Cambridge. Nothing covers the screen. */
-const CHOW_M=new THREE.MeshStandardMaterial({color:0xf0e4c4,roughness:.25,metalness:0}),BOWL_M=new THREE.MeshStandardMaterial({color:0xa51c30,roughness:.5});
-function mkHarvard(){const p=mkPerson({shirt:0xa51c30,pants:0x2a2a33,hair:0x3a2616,skin:0xe0ac85,hairStyle:'short'});
+/* ================= ambient: a few lame Harvard students wander the road's edge (scenery only, never in your squares) ================= */
+function mkHarvard(){const p=mkPerson({shirt:0xa51c30,pants:0x2a2a33,hair:[0x3a2616,0x1c1410,0x8a5a2b][(rnd()*3)|0],skin:SKINS_C[(rnd()*SKINS_C.length)|0],hairStyle:'short'});
   const cv=document.createElement('canvas');cv.width=320;cv.height=72;const g=cv.getContext('2d');g.font='800 40px "Barlow Condensed",sans-serif';const nm='HARVARD',tw=g.measureText(nm).width+44;
   g.fillStyle='rgba(10,12,16,.82)';rrect(g,160-tw/2,4,tw,64,32);g.fill();g.fillStyle='#ff5a6e';g.textAlign='center';g.fillText(nm,160,51);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.set(1.4,.315,1);sp.position.y=1.7;sp.renderOrder=9;p.g.add(sp);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.set(1.2,.27,1);sp.position.y=1.7;sp.renderOrder=9;p.g.add(sp);
   p.g.traverse(o=>{if(o.isMesh)o.castShadow=true});return p}
-function harvClear(){const H=G.harv;if(H){scene.remove(H.p.g);for(const t of H.toms){scene.remove(t.m);scene.remove(t.ring)}G.harv=null}for(const s of G.slicks||[])scene.remove(s.m);G.slicks=[]}
-function slickAt(row,x){return(G.slicks||[]).find(s=>s.row===row&&Math.abs(s.x-x)<.55)}
-function skid(d,label){if(G.state!=='play'||!P.alive||P.t<1||P.jt>0)return;const before=P.x+','+P.row;move(d);if(P.x+','+P.row!==before||P.t<1){SFX.bump();pop(label,new THREE.Vector3(worldX(),1.4,-P.row),'#f0e4c4','')}}
+function harvClear(){for(const h of G.harvs||[])scene.remove(h.p.g);G.harvs=[]}
 function rivalTick(dt){if(!P)return;
   if(G.grace>0){G.grace-=dt;if(P.rig)P.rig.g.visible=G.grace<=0||Math.sin(G.grace*26)>-.2}
-  if(G.mode==='practice'&&G.state==='play'&&!G.harv&&G.maxRow>=(G.hNext??6)){for(let k=5;k<=8&&!G.harv;k++){const r=P.row+k,L=lanes.get(r);if(!L||!(L.type==='grass'||L.type==='path'))continue;
-      const sd=rnd()<.5?-1:1,x=[sd*5,sd*4,-sd*5,-sd*4].find(c=>!L.blocked.has(c));if(x===undefined)continue;const p=mkHarvard();p.g.position.set(x,L.top,-r);scene.add(p.g);
-      G.harv={p,row:r,x,cd:1.1,toms:[],down:0,arm:0};if(!G.seenHarv){G.seenHarv=1;toast('A Harvard student is slinging clam chowder. Step in a puddle and you’ll skid an extra square. Hop onto him to send him home.',4600)}}}
-  /* landing on a chowder slick: skid one more square the way you were going */
-  const landed=G.prevPT<1&&P.t>=1;G.prevPT=P.t;
-  if(landed&&G.state==='play'&&P.alive&&!P.ride&&slickAt(P.row,P.x)){const d=P.tr>P.fr?'up':P.tr<P.fr?'down':P.tx>P.fx?'right':'left';skid(d,'Skid!')}
-  for(let i=(G.slicks||[]).length-1;i>=0;i--){const s=G.slicks[i];s.t-=dt;s.m.material.opacity=Math.min(.92,s.t);if(s.t<=0){scene.remove(s.m);G.slicks.splice(i,1)}}
-  const H=G.harv;if(!H)return;const g=H.p.g,px=worldX(),prow=P.t<1?(P.t<.5?P.fr:P.tr):P.row;
-  if(!H.down){const a=Math.atan2(P.row-H.row,px-H.x);let d=a-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*8);
-    H.arm=Math.max(0,H.arm-dt*3);if(H.p.arms&&H.p.arms[1])H.p.arms[1].rotation.z=H.arm>0?2.8*H.arm:lerp(H.p.arms[1].rotation.z,.1,.2);
-    if(G.state==='play'&&P.alive&&G.grace<=0&&P.row>=H.row-7&&P.row<=H.row+1){H.cd-=dt;if(H.cd<=0){H.cd=2.4+rnd()*1;H.arm=1;const tr=P.t<1?P.tr:P.row,TL=lanes.get(tr);
-      if(TL&&TL.type!=='water'){const tx=Math.round(P.t<1?P.tx:px),HL=lanes.get(H.row);
-        const m=new THREE.Group();M(cyl(.16,.1,.12,14),BOWL_M,m,0,0,0);M(cyl(.14,.14,.02,14),CHOW_M,m,0,.06,0);m.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(m);
-        const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.42,30),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(tx,TL.top+.04,-tr);scene.add(ring);
-        H.toms.push({m,ring,t:0,T:1,fx:H.x,fr:H.row,fy:(HL?HL.top:0)+1.35,tx,tr,ty:TL.top+.1})}}}
-    if(G.state==='play'&&P.alive&&P.t>=1&&P.row===H.row&&Math.abs(px-H.x)<.6){H.down=1;H.flee=Math.sign(H.x)||1;G.score+=50;updHud();G.shake=.15;SFX.pick?.(3);
-      const wp=new THREE.Vector3(H.x,1.4,-H.row);pop('+50',wp,'#ffc23d','Sent back to Cambridge');burst(wp,26,{cols:[0xa51c30,0xffffff],spd:3,up:2.5,life:.7,size:.045,g:-6})}}
-  else{g.position.x+=H.flee*dt*6.5;g.rotation.y=H.flee>0?0:Math.PI;walk(H.p,U.time.value*14,.9)}
-  for(let i=H.toms.length-1;i>=0;i--){const t=H.toms[i];t.t+=dt;const e=Math.min(1,t.t/t.T);
-    t.m.position.set(lerp(t.fx,t.tx,e),lerp(t.fy,t.ty,e)+Math.sin(e*Math.PI)*2.3,-lerp(t.fr,t.tr,e));t.m.rotation.z+=dt*7;
-    t.ring.material.opacity=.2+.45*e;t.ring.scale.setScalar(1.25-.35*e);
-    if(e>=1){scene.remove(t.m);scene.remove(t.ring);H.toms.splice(i,1);const L=lanes.get(t.tr);const wp=new THREE.Vector3(t.tx,t.ty,-t.tr);burst(wp,16,{cols:[0xf0e4c4,0xffffff,0xa51c30],spd:2.2,up:1.2,life:.45,size:.04,g:-8});
-      if(L&&L.type!=='water'){const old=slickAt(t.tr,t.tx);if(old){old.t=6}else{const m=new THREE.Mesh(new THREE.CircleGeometry(.44,26),new THREE.MeshStandardMaterial({color:0xf0e4c4,roughness:.12,transparent:true,opacity:.92,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(t.tx,L.top+.03,-t.tr);m.scale.set(1,.85,1);L.g.parent&&scene.add(m);(G.slicks||(G.slicks=[])).push({row:t.tr,x:t.tx,m,t:6})}}
-      if(G.state==='play'&&P.alive&&prow===t.tr&&Math.abs(px-t.tx)<.6&&P.t>=1){skid(rnd()<.5?'left':'right','Chowder’d')}}}
-  if(P.row>H.row+6||Math.abs(g.position.x)>C+7){scene.remove(g);for(const t of H.toms){scene.remove(t.m);scene.remove(t.ring)}G.harv=null;G.hNext=G.maxRow+14+((rnd()*10)|0)}}
+  const H=G.harvs||(G.harvs=[]);
+  if(G.state==='play'&&H.length<2&&G.maxRow>=(G.hNext??6)){const r=P.row+8+((rnd()*5)|0),L=lanes.get(r);
+    if(L&&L.type==='grass'){const sd=rnd()<.5?-1:1,p=mkHarvard();p.g.position.set(sd*(C+.8+rnd()*.8),L.top,-r);scene.add(p.g);
+      H.push({p,sd,sp:.35+rnd()*.3,ph:rnd()*9,dir:rnd()<.5?1:-1,wait:0});G.hNext=G.maxRow+10+((rnd()*12)|0)}}
+  /* stroll back and forth on their own grass lane, just outside the playable squares, pausing now and then */
+  for(let i=H.length-1;i>=0;i--){const h=H[i],g=h.p.g;
+    if(h.wait>0){h.wait-=dt;walk(h.p,h.ph,0)}else{g.position.x+=h.dir*h.sp*dt;const a=Math.abs(g.position.x);if(a>C+1.8||a<C+.7){h.dir*=-1;g.position.x=h.sd*clamp(a,C+.7,C+1.8);h.wait=.8+rnd()*2}
+      g.rotation.y=h.dir>0?0:Math.PI;h.ph+=dt*h.sp*9;walk(h.p,h.ph,.55)}
+    if(-g.position.z<P.row-12||-g.position.z>P.row+36){scene.remove(g);H.splice(i,1)}}}
 function raceTick(dt){if(!RACE.peer)return;rlTick(dt);if(!RACE.host&&RACE.conns.size){RACE.pingT=(RACE.pingT??0)-dt;if(RACE.pingT<=0){RACE.pingT=2;rSendHost({t:'ping',c:performance.now()})}}const me=RACE.players.get(RACE.me);
   if(RACE.on&&P&&me){if(G.maxRow>=FINISH&&!me.fin)me.fin=(performance.now()-RACE.t0)/1000;Object.assign(me,{row:P.t<1?lerp(P.fr,P.tr,sm(P.t)):P.row,x:worldX(),alive:P.alive,max:G.maxRow,score:G.score});
     RACE.sendT-=dt;if(RACE.sendT<=0){RACE.sendT=.09;const m={t:'s',r:+me.row.toFixed(2),x:+me.x.toFixed(2),a:me.alive,m:me.max,sc:me.score,f:me.fin,j:P.jh>.02?+P.jh.toFixed(2):0};if(RACE.host)rBcast({...m,id:'host',k:+rClock().toFixed(3)});else rSendHost(m)}
