@@ -5,18 +5,18 @@
 <title>Washington Road</title>
 <meta name="claude:search" content="A cinematic 3D lane-crossing arcade game set on a college road from sunset into night. Hop a student across traffic, loose boathouse docks, a commuter train, foxes and a marching band, grab coffee and sandwiches for points, and copy a daily result to share. Similar to endless hopper games like Crossy Road or Frogger.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Cross Washington Road. A daily Princeton crossing game: foxes, professors on e-bikes, the Dinky, and Hoagie Haven at 2 a.m.">
+<meta name="description" content="A Princeton crossing game from Lake Carnegie to Nassau Hall: foxes, professors on e-bikes, the Dinky, Hoagie Haven at 2 a.m., and live races with friends.">
 <meta name="theme-color" content="#1b1030">
-<meta property="og:title" content="Washington Road · Daily Crossing">
-<meta property="og:description" content="Same road for everyone, every day. How far up Washington Road can you get?">
-<meta property="og:image" content="https://janetlee.me/washingtonroad/assets/og.jpg">
+<meta property="og:title" content="Washington Road · Cross Princeton">
+<meta property="og:description" content="Lake Carnegie to Nassau Hall, sunset to sunrise. Dodge professors on e-bikes, ride the Shea docks, and race up to 8 friends.">
+<meta property="og:image" content="https://janetlee.me/washingtonroad/assets/og.jpg?v=2">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A student mid-hop across Washington Road at sunset, Princeton">
+<meta property="og:image:alt" content="Washington Road title screen: the game’s title over Nassau Hall at sunset, with the student picker">
 <meta property="og:url" content="https://janetlee.me/washingtonroad/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="janetlee.me">
-<meta name="twitter:image" content="https://janetlee.me/washingtonroad/assets/og.jpg">
-<meta name="twitter:title" content="Washington Road · Daily Crossing">
-<meta name="twitter:description" content="Same road for everyone, every day. How far up Washington Road can you get?">
+<meta name="twitter:image" content="https://janetlee.me/washingtonroad/assets/og.jpg?v=2">
+<meta name="twitter:title" content="Washington Road · Cross Princeton">
+<meta name="twitter:description" content="Lake Carnegie to Nassau Hall, sunset to sunrise. Dodge professors on e-bikes, ride the Shea docks, and race up to 8 friends.">
 <link rel="canonical" href="https://janetlee.me/washingtonroad/">
 <link rel="apple-touch-icon" href="classic/img/tiger.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -63,7 +63,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 #rclose{justify-self:start}
 #rcd{position:fixed;inset:0;display:none;place-items:center;font-size:min(40vw,260px);color:#fff;text-shadow:0 6px 30px #000a;z-index:30;pointer-events:none}#rcd.on{display:grid}
 #rbar{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;padding:7px 16px;font:800 16px var(--disp);letter-spacing:.04em;white-space:nowrap}
-#rbar[hidden]{display:none}#rbar .me{color:var(--o2)}#rbar .op{color:#8fd3ff}#rbar .vs{opacity:.55;font-size:13px}
+#rbar[hidden]{display:none}#rspec{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;padding:8px 10px 8px 18px;font:700 16px var(--disp);letter-spacing:.03em;white-space:nowrap;pointer-events:auto;z-index:5}#rspec[hidden],#rspec [hidden]{display:none}#rspec b{color:var(--o2)}#rspec .pill{pointer-events:auto}#rbar .me{color:var(--o2)}#rbar .op{color:#8fd3ff}#rbar .vs{opacity:.55;font-size:13px}
 #rres{font:800 22px var(--disp);letter-spacing:.02em;padding:10px 12px;border-radius:6px;background:#121212;color:#fff}#rres[hidden]{display:none}#rres.win{background:var(--o);color:#111}
 @media(max-width:860px){#rbar{top:auto;bottom:max(108px,calc(env(safe-area-inset-bottom) + 98px))}}
 #jumpb{display:none;position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:76px;height:76px;border-radius:50%;border:2px solid var(--o2);background:rgba(12,10,9,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;pointer-events:auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 13px var(--disp);letter-spacing:.06em;text-transform:uppercase;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -293,6 +293,7 @@ body.playing .topr{display:none}
   </div>
   <button id="jumpb" aria-label="Jump in place"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Jump</span></button>
   <div id="rbar" hidden></div>
+  <div id="rspec" hidden><span id="rspecT"></span><button class="pill" id="rspecN">Watch next</button><button class="pill" id="rspecR">Results</button></div>
   <div id="map" class="mp" aria-hidden="true"><div class="cap">You are here</div></div>
 </div>
 <div id="club" aria-live="polite"></div>
@@ -1714,7 +1715,7 @@ async function shareRun(){const text=shareText(),fname=`washington-road-${G.mode
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{if(file&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text});else await navigator.share({text});$('#copySub').textContent='Shared. Good luck to them.';return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);$('#copySub').innerHTML='Copied! Paste it anywhere'}catch{$('#copySub').textContent='Couldn’t copy'}
   if(blob){const a=$('#saveImg');a.href=URL.createObjectURL(blob);a.download=fname;a.hidden=false}}
-function showDead(){if(G.state!=='dying')return;clearTimeout(G.deadTO);G.state='dead';try{const[t,qs]=DEATHS[G.death]||DEATHS.car;$('#dh').textContent=t;$('#dq').textContent=pick(Math.random,qs);
+function showDead(){if(G.state!=='dying')return;if(specCan()){specStart();return}clearTimeout(G.deadTO);G.state='dead';try{const[t,qs]=DEATHS[G.death]||DEATHS.car;$('#dh').textContent=t;$('#dq').textContent=pick(Math.random,qs);
   $('#ds').textContent=fmt(G.score);$('#dsub').textContent=`${G.maxRow} lanes up Washington Road · ${G.cc} close call${G.cc===1?'':'s'}`;
   const st=stats();$('#dtags').innerHTML=(G.official?`<span class="tag">Daily #${dayNo} · counts</span>`:`<span class="tag p">${G.mode==='daily'?'Replay · doesn’t count':'Practice'}</span>`)+(G.newBest?' <span class="tag">New best</span>':'')+(st.streak>1&&st.last>=dayNo-1?` <span class="tag p">${st.streak}-day streak</span>`:'');
   if(mapSvg){$('#dmap').innerHTML=mapSvg.replace('</svg>','<circle class="dot2" r="30"/><circle class="dot" r="18"/></svg>');mapDot(G.maxRow,'#dmap')}
@@ -1794,7 +1795,7 @@ async function raceHost(){raceLeave();$('#race').classList.add('on');rStat('Sett
   const tryOne=n=>{const code=[...Array(5)].map(()=>RCH[(Math.random()*RCH.length)|0]).join('');const pr=new Peer(rPid(code),PEER_OPTS);RACE.peer=pr;RACE.host=true;
     pr.on('open',()=>{RACE.code=code;RACE.me='host';rAdd('host',myInfo());rStat('');rRoom()});
     pr.on('connection',c=>{c.on('open',()=>{if(RACE.players.size>=RMAX){try{c.send({t:'full'})}catch{}setTimeout(()=>c.close(),300);return}RACE.conns.set(c.peer,c);
-      c.on('data',m=>rOnHost(c.peer,m));c.on('close',()=>{RACE.conns.delete(c.peer);const p=RACE.players.get(c.peer);if(p&&RACE.on&&!RACE.ended&&G.state==='play')toast(`${p.name} left the room.`,2600);rDrop(c.peer);rBcast({t:'gone',id:c.peer});rPushRoster()})})});
+      c.on('data',m=>rOnHost(c.peer,m));c.on('close',()=>{RACE.conns.delete(c.peer);const p=RACE.players.get(c.peer);if(p&&RACE.on&&!RACE.ended&&(G.state==='play'||G.state==='spectate'))toast(`${p.name} left the room.`,2600);rDrop(c.peer);rBcast({t:'gone',id:c.peer});rPushRoster()})})});
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<4){pr.destroy();tryOne(n+1)}else rStat('Race service error: '+(e.type||e.message)+'. Try again.',1)})};tryOne(0)}
 /* ICE: STUN finds a direct path; TURN relays when networks block that (school/work Wi-Fi, some carriers).
    PeerJS's free relay is best-effort. For reliable cross-network joins, put your own TURN creds in TURN (e.g. from a TURN provider). */
@@ -1816,14 +1817,15 @@ async function raceJoin(){const code=($('#rcode').value||'').toUpperCase().repla
       console.info('[race] joined in',Math.round(performance.now()-t0)+'ms');c.send({t:'hi',...myInfo()});rStat('');rRoom()});
     c.on('data',m=>{if(RACE.conns.get('host')===c)rOnGuest(m)});
     c.on('close',()=>{if(!live()||RACE.conns.get('host')!==c)return;toast('The host closed the room.',3000);rStat('The host closed the room.',1);const was=RACE.on;raceLeave();if(was||G.state==='dead')toTitle()});
-    setTimeout(()=>{if(joined||!live())return;if(tries<2){try{c.close()}catch{}rStat('Still connecting…');dial()}
-      else fail('Couldn’t reach the host. One of your networks is blocking the connection (common on school or work Wi-Fi). Tap Join to try again, or try a phone hotspot.')},12000)};
+    /* relayed (TURN) links can take 10-30s to come up: never tear a pending attempt down early */
+    setTimeout(()=>{if(!joined&&live())rStat('Still connecting… some networks take up to 30 seconds.')},8000);
+    setTimeout(()=>fail('Couldn’t reach the host. One of your networks is blocking the connection (common on school or work Wi-Fi). Tap Join to try again, or try a phone hotspot.'),45000)};
   pr.on('open',id=>{if(!live())return;RACE.me=id;dial()});
   /* late errors after the channel is open are harmless: ignore them */
   pr.on('error',e=>{console.warn('[race] guest peer error',e.type,e);if(!live()||joined)return;
     fail(e.type==='peer-unavailable'?'No room found for '+code+'. Check the code, and make sure the host still has the room open.':'Race service error ('+(e.type||e.message)+'). Tap Join to try again.')})}
 function rState(id,m){const p=RACE.players.get(id);if(!p)return;const was=p.alive;Object.assign(p,{row:+m.r||0,x:+m.x||0,alive:!!m.a,max:m.m|0,score:m.sc|0,fin:+m.f||0});
-  if(was&&!p.alive&&RACE.on&&G.state==='play'&&RACE.racers.includes(id))toast(`${p.name} went down at lane ${p.max}.`,2400)}
+  if(was&&!p.alive&&RACE.on&&(G.state==='play'||G.state==='spectate')&&RACE.racers.includes(id))toast(`${p.name} went down at lane ${p.max}.`,2400)}
 function rOnHost(id,m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'||m.t==='me'){rAdd(id,m);if(m.t==='hi')try{RACE.conns.get(id).send({t:'welcome',seed:RACE.seed,last:RACE.last})}catch{}rPushRoster();if(RACE.on)rGhosts()}
   else if(m.t==='s'){rState(id,m);rBcast({...m,id},id)}}
@@ -1880,17 +1882,35 @@ function rGhosts(){for(const p of RACE.players.values()){if(p.id===RACE.me||!RAC
   rig.g.rotation.y=Math.PI/2;rig.g.position.set(p.x,0,-p.row);scene.add(rig.g);p.ghost=rig.g;p.ghostSkin=p.skin}}
 function raceBegin(){RACE.on=true;RACE.ended=false;RACE.t0=performance.now();G.official=false;rGhosts();$('#rbar').hidden=false;$('#rres').hidden=true;
   $('#again').firstChild.textContent='Back to the room';}
-function raceOff(){RACE.on=false;for(const p of RACE.players.values())if(p.ghost){scene.remove(p.ghost);p.ghost=null}$('#rbar').hidden=true;$('#rres').hidden=true;$('#again').firstChild.textContent='Run it back'}
+function raceOff(){RACE.on=false;SPEC.id=null;$('#rspec').hidden=true;if(P&&P.rig)P.rig.g.visible=true;for(const p of RACE.players.values())if(p.ghost){scene.remove(p.ghost);p.ghost=null}$('#rbar').hidden=true;$('#rres').hidden=true;$('#again').firstChild.textContent='Run it back'}
 function rStand(){return RACE.racers.map(id=>RACE.players.get(id)).filter(Boolean).sort((a,b)=>(a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:0)||b.max-a.max||b.score-a.score)}
 function rRaceDone(){if(!RACE.inRace)return;RACE.inRace=false;RACE.last=rStand().map(p=>({name:p.name,max:p.max,fin:p.fin}));if(RACE.host)rPushRoster();rLobby()}
+/* ---- spectate: after you go down in a race, follow someone still running until the race ends ---- */
+const SPEC={id:null,sw:0};
+const LG=r=>SPEC.id?lanes.get(r):getLane(r);
+const specLive=()=>RACE.racers.map(id=>RACE.players.get(id)).filter(p=>p&&p.id!==RACE.me&&p.alive&&!p.fin);
+function specCan(){return G.mode==='race'&&RACE.on&&!RACE.ended&&specLive().length>0}
+function specP(){return SPEC.id&&G.state==='spectate'?RACE.players.get(SPEC.id)||null:null}
+function specRow(){const p=specP();return p?Math.round(p.row):null}
+function specPick(d){const L=specLive().sort((a,b)=>b.max-a.max);if(!L.length)return null;const i=L.findIndex(p=>p.id===SPEC.id);return L[d?((i<0?0:i+d)%L.length+L.length)%L.length:Math.max(0,i)].id}
+function specLabel(){const p=specP();if(!p)return;const me=RACE.players.get(RACE.me);
+  $('#rspecT').innerHTML=`You went down at lane ${G.maxRow} · Watching <b style="color:${p.col}">${esc(p.name)}</b> · lane ${p.max}`;$('#rspecN').hidden=specLive().length<2}
+function specStart(){if(G.state==='spectate')return;SPEC.id=specPick(0);if(!SPEC.id){G.state='dying';return}G.state='spectate';G.ts=1;
+  grade.uniforms.desat.value=0;grade.uniforms.red.value=0;if(P&&P.rig)P.rig.g.visible=false;$('#rspec').hidden=false;specLabel()}
+function specEnd(){if(G.state!=='spectate')return;SPEC.id=null;$('#rspec').hidden=true;if(P&&P.rig)P.rig.g.visible=true;G.state='dying';showDead()}
+function specTick(dt){if(RACE.ended||!RACE.on){specEnd();return}const p=RACE.players.get(SPEC.id);
+  if(!p||!p.alive||p.fin){SPEC.sw+=dt;if(SPEC.sw>1.4){SPEC.sw=0;const n=specPick(0);if(n)SPEC.id=n;else{specEnd();return}}}else SPEC.sw=0;
+  specLabel()}
+$('#rspecN').onclick=()=>{const n=specPick(1);if(n)SPEC.id=n;specLabel()};$('#rspecR').onclick=specEnd;
 function raceTick(dt){if(!RACE.peer)return;rlTick(dt);const me=RACE.players.get(RACE.me);
   if(RACE.on&&P&&me){if(G.maxRow>=FINISH&&!me.fin)me.fin=(performance.now()-RACE.t0)/1000;Object.assign(me,{row:P.t<1?lerp(P.fr,P.tr,sm(P.t)):P.row,x:worldX(),alive:P.alive,max:G.maxRow,score:G.score});
     RACE.sendT-=dt;if(RACE.sendT<=0){RACE.sendT=.09;const m={t:'s',r:+me.row.toFixed(2),x:+me.x.toFixed(2),a:me.alive,m:me.max,sc:me.score,f:me.fin};if(RACE.host)rBcast({...m,id:'host'});else rSendHost(m)}
-    for(const p of RACE.players.values()){if(!p.ghost)continue;const L=lanes.get(Math.round(p.row));p.ghost.position.x=damp(p.ghost.position.x,p.x,14,dt);p.ghost.position.z=damp(p.ghost.position.z,-p.row,14,dt);p.ghost.position.y=damp(p.ghost.position.y,(L?L.top:0)+(p.alive?0:-.6),10,dt);p.ghost.visible=Math.abs(p.row-P.row)<40}
+    for(const p of RACE.players.values()){if(!p.ghost)continue;const L=lanes.get(Math.round(p.row));p.ghost.position.x=damp(p.ghost.position.x,p.x,14,dt);p.ghost.position.z=damp(p.ghost.position.z,-p.row,14,dt);p.ghost.position.y=damp(p.ghost.position.y,(L?L.top:0)+(p.alive?0:-.6),10,dt);p.ghost.visible=Math.abs(p.row-(specRow()??P.row))<40}
     const S=rStand(),rk=S.findIndex(p=>p.id===RACE.me)+1,lead=S[0];
     $('#rbar').innerHTML=`<span class="me">YOU ${G.maxRow}</span><span class="vs">${rk?ord(rk)+' of '+S.length:''}</span>`+(lead&&lead.id!==RACE.me?`<span class="op" style="color:${lead.col}">${esc(lead.name.toUpperCase())} ${lead.max}</span>`:'');
-    if(!RACE.ended){const winner=S.find(p=>p.fin);const allDone=S.every(p=>!p.alive||p.fin);if(winner&&!RACE.winTold){RACE.winTold=1;if(G.state==='play')toast(winner.id===RACE.me?'You reached Nassau Hall first. You win! 🏆':`${winner.name} reached Nassau Hall first.`,3600)}
+    if(!RACE.ended){const winner=S.find(p=>p.fin);const allDone=S.every(p=>!p.alive||p.fin);if(winner&&!RACE.winTold){RACE.winTold=1;if(G.state==='play'||G.state==='spectate')toast(winner.id===RACE.me?'You reached Nassau Hall first. You win! 🏆':`${winner.name} reached Nassau Hall first.`,3600)}
       if(allDone){RACE.ended=true;RACE.winTold=0;rRaceDone()}}
+    if(G.state==='spectate')specTick(dt);
     if(G.state==='dead'){const e=$('#rres');e.hidden=false;e.className=RACE.ended&&S[0]&&S[0].id===RACE.me?'win':'';
       e.innerHTML=(RACE.ended?(S[0]&&S[0].id===RACE.me?'🏆 You win! ':`${esc(S[0]?.name||'')} wins. `):'Still running… ')+'<span style="font-weight:600;font-size:17px;display:block;margin-top:4px">'+S.map((p,i)=>`${i+1}. ${esc(p.name)}${p.id===RACE.me?' (you)':''} · ${p.fin?'Nassau Hall':p.max+' lanes'}${p.alive&&!p.fin?' · running':''}`).join('<br>')+'</span>'}}}
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -1946,7 +1966,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   else if(G.state!=='dead')G.ts=1;
   const dt=rdt*G.ts;U.time.value+=dt;G.runT+=dt;if(G.freeze>0)G.freeze-=dt;else G.mt+=dt;const t=G.mt;
   if(G.state==='play'&&!G.howled&&env.clock>=1440){G.howled=1;G.freeze=2.2;toast('Midnight. The Holder Howl. Traffic stops to scream into the void.',3600);howl();G.shake=.25}
-  const pr=P?P.row:0;
+  const pr=specRow()??(P?P.row:0);
   /* band charge: marches straight down the road at you */
   if(G.state==='play'&&!G.charge&&G.zone>=1&&G.maxRow>=G.nextCharge){const o=mkBand();o.g.rotation.y=-Math.PI/2;const cx=clamp(Math.round(P.x+(rnd()*2-1)),-C+1,C-1);const gz=-(P.row+17);o.g.position.set(cx,0,gz);scene.add(o.g);G.charge={o,cx,gz};G.nextCharge=G.maxRow+30+((rnd()*18)|0);toast('The Band is marching straight down Washington Road. Get out of the way.',3600);SFX.horn();G.shake=.2}
   if(G.charge){const ch=G.charge;ch.gz+=dt*2.4;ch.o.g.position.z=ch.gz;const lr=Math.round(-ch.gz);const ln=lanes.get(lr);ch.o.g.position.y=damp(ch.o.g.position.y,ln?ln.top:0,8,dt);
@@ -1986,7 +2006,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
       else if(P.ride){if(Math.abs(P.ride.x+P.rideOff)>C+1.2){die('drift');}}
       if(P.jt>0){P.jt+=dt/.52;if(P.jt>=1){P.jt=0;if(P.queue){const q=P.queue;P.queue=null;move(q)}}}P.jh=P.jt>0?Math.sin(P.jt*Math.PI)*1.05:0;
       if(G.state==='play'){G.idle+=rdt;const cdT=5.9+(G.idle-3.6)*1.35;if(G.idle>3.6&&!G.cd){G.cd=1;walkPlay(5.4,14.9,1.35,1)}if(G.idle<=3.6&&G.cd){G.cd=0;walkStop()}if(cdT>14.85)die('idle');if(P.row<G.maxRow-4)die('back')}
-      const e=sm(P.t),x=worldX();const fL=getLane(P.fr),tLn=getLane(P.tr);const top=lerp(fL?fL.top:0,tLn?tLn.top:0,e)+((P.ride||(P.t<1&&P.fromRide))&&(!tLn||tLn.type==='water')?.06:0);
+      const e=sm(P.t),x=worldX();const fL=LG(P.fr),tLn=LG(P.tr);const top=lerp(fL?fL.top:0,tLn?tLn.top:0,e)+((P.ride||(P.t<1&&P.fromRide))&&(!tLn||tLn.type==='water')?.06:0);
       const arc=P.t<1?Math.sin(P.t*Math.PI)*.42:0;P.bump=Math.max(0,P.bump-dt*6);
       rig.g.position.set(x,top+arc+P.jh+Math.sin(P.bump*Math.PI)*.12,-lerp(P.fr,P.tr,e));
       const sq=P.t<1?(P.t<.2?1-P.t*1.2:P.t>.85?1-(1-P.t)*.8:1.12):1+Math.sin(U.time.value*3.2)*.018;rig.g.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));
@@ -1998,21 +2018,21 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
         const w=G.idle>3.6;$('#warn').style.opacity=w?1:0;if(w){const ct=5.9+(G.idle-3.6)*1.35;let n=7;for(const[tt,k]of CD)if(ct>=tt)n=k;$('#wt').textContent=n;$('#ws').textContent='Walk sign is on. Move!'}}
       else $('#warn').style.opacity=0}
     else{$('#warn').style.opacity=0;
-      if(P.vel){P.wx+=P.vel.x*dt;P.wy+=P.vel.y*dt;P.wz+=P.vel.z*dt;P.vel.y-=24*dt;const L=getLane(Math.round(-P.wz));const fl=(L?L.top:0);if(P.wy<fl){P.wy=fl;P.vel.y*=-.3;P.vel.x*=.55;P.vel.z*=.55;P.spin.multiplyScalar(.5);if(Math.abs(P.vel.y)>1)burst(new THREE.Vector3(P.wx,fl+.05,P.wz),6,{col:0xcdb79a,spd:2,up:1,life:.4,size:.04})}
+      if(P.vel){P.wx+=P.vel.x*dt;P.wy+=P.vel.y*dt;P.wz+=P.vel.z*dt;P.vel.y-=24*dt;const L=LG(Math.round(-P.wz));const fl=(L?L.top:0);if(P.wy<fl){P.wy=fl;P.vel.y*=-.3;P.vel.x*=.55;P.vel.z*=.55;P.spin.multiplyScalar(.5);if(Math.abs(P.vel.y)>1)burst(new THREE.Vector3(P.wx,fl+.05,P.wz),6,{col:0xcdb79a,spd:2,up:1,life:.4,size:.04})}
         rig.g.position.set(P.wx,P.wy,P.wz);rig.g.rotation.x+=P.spin.x*dt;rig.g.rotation.z+=P.spin.z*dt;rig.g.scale.set(1,1,1)}
       else if(P.sink){rig.g.position.y-=dt*.7;rig.g.rotation.z+=dt*.8}
       else if(P.drafted&&P.ride){rig.g.position.x=P.ride.x+P.rideOff;walk(rig,U.time.value*9,.75);rig.g.rotation.y=P.ride.speed>0?0:Math.PI}
-      else if(P.faint!==undefined){P.faint=Math.min(1,P.faint+dt*3);rig.g.rotation.z=-P.faint*Math.PI/2*.95;rig.g.position.y=getLane(P.row).top+.12*P.faint}}
+      else if(P.faint!==undefined){P.faint=Math.min(1,P.faint+dt*3);rig.g.rotation.z=-P.faint*Math.PI/2*.95;rig.g.position.y=(LG(P.row)||{top:0}).top+.12*P.faint}}
     /* lane streaming */
     for(let r=pr-9;r<=pr+(G.state==='title'?HERO_R-2:26);r++)getLane(r);
     for(const L of[...lanes.values()])if(L.row<pr-12||L.row>pr+(G.state==='title'?HERO_R:34))dropLane(L);
     for(let i=props.length-1;i>=0;i--)if(props[i].last<pr-12){scene.remove(props[i].o);props.splice(i,1)}}
   /* time of day */
-  const tod=todForRow(G.state==='title'?0:(P?Math.max(P.row,0)+(P.t<1?P.t*(P.tr-P.fr):0):0));env.tod=damp(env.tod??tod,tod,2,rdt);applyTod(env.tod,false);
+  const tod=todForRow(G.state==='title'?0:specRow()!=null?Math.max(specRow(),0):(P?Math.max(P.row,0)+(P.t<1?P.t*(P.tr-P.fr):0):0));env.tod=damp(env.tod??tod,tod,2,rdt);applyTod(env.tod,false);
   if(G.state==='play'&&frames%20===0)$('#zt').textContent=clockStr(env.clock);
   /* camera */
-  const px=P?(P.alive?worldX():P.vel?P.wx:worldX()):0,pz=P?(P.alive?P.rig.g.position.z:P.rig.g.position.z):0;
-  focus.x=damp(focus.x,clamp(px*.55,-2.4,2.4),3,rdt);focus.z=damp(focus.z,Math.min(pz,focus.z+0)+ -0.0,G.state==='title'?8:3.2,rdt);if(P&&P.alive)focus.z=Math.min(focus.z,damp(focus.z,pz,3.2,rdt));
+  const sp=specP();const px=sp?sp.x:P?(P.alive?worldX():P.vel?P.wx:worldX()):0,pz=sp?-sp.row:P?(P.alive?P.rig.g.position.z:P.rig.g.position.z):0;
+  focus.x=damp(focus.x,clamp(px*.55,-2.4,2.4),3,rdt);focus.z=sp?damp(focus.z,pz,3.2,rdt):damp(focus.z,Math.min(pz,focus.z+0)+ -0.0,G.state==='title'?8:3.2,rdt);if(P&&P.alive)focus.z=Math.min(focus.z,damp(focus.z,pz,3.2,rdt));
   const onSt=G.state!=='title'&&pr>=PROS-6&&pr<=PROS+20;G.stK=damp(G.stK??1,onSt?1.5:1,1.6,rdt);const zoomK=G.state==='dying'||G.state==='dead'?.72:1;const savedD=camD;camD=savedD*G.stK*lerp(1,zoomK,clamp((nowMs-G.deadAt)/900,0,1)*(G.state==='dying'||G.state==='dead'?1:0));gamePose(focus,gP,gL);camD=savedD;
   if(!HERO&&G.state==='title'){HERO=mkNassauHero();HERO.position.set(1.5,0,-(HERO_R+16));HERO.rotation.y=.1;HERO.scale.setScalar(.6);scene.add(HERO)}if(HERO)HERO.visible=G.state==='title'||G.camK<.3;
   const ta=U.time.value*.06;tP.set(6.2+Math.sin(ta)*1.0,3.6,5.5);tL.set(-3.5,1.0,-30);
