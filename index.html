@@ -1630,6 +1630,9 @@ function resetRun(mode){
   const st=stats();G.official=mode==='daily'&&st.todayDay!==dayNo;
   grade.uniforms.desat.value=0;grade.uniforms.red.value=0;focus.set(0,0,0);env.tod=null;$('#combo').style.opacity=0;
   updHud();}
+/* is this road lane free of cars at the band's column (with room to brake)? */
+function laneClear(L,cx,still){for(const m of L.movers){const v=still?0:m.speed*(L.sf??1),dx=cx-m.x,ahead=Math.sign(dx)===Math.sign(v);if(Math.abs(dx)<m.half+.9+(ahead?Math.abs(v)/8+.35:0))return false}return true}
+function bandClear(gz,cx){for(const L of lanes.values())if(L.type==='road'&&L.row<=-(gz-3.4)+.6&&L.row>=-(gz+3.1)-.45&&!laneClear(L,cx,false))return false;return true}
 function getLane(r){if(r<-9)return null;let L=lanes.get(r);if(L)return L;if(r<0){ensurePlans(0);const L2={row:r,type:'grass',zone:0,p:{type:'grass',zone:0,row:r,movers:[],blocked:[],dir:1},g:new THREE.Group(),movers:[],blocked:new Map(),top:0,own:[]};
   L2.g.position.z=-r;scene.add(L2.g);const vr=rngFrom(hashN(seed,r,77));const b=laneBox(0,-.7,[MAT.dirt,MAT.dirt,MAT.grass,MAT.dirt,MAT.dirt,MAT.dirt],r);L2.g.add(b);L2.own.push(b.geometry);const gf=grassField(vr,520,0);L2.g.add(gf);L2.own.push(gf);
   for(let x=-C;x<=C;x++)if((r<=-3&&vr()<.32)||(r===-2&&vr()<.18)){if(r===-1&&Math.abs(x)<2)continue;const t=r<=-3&&vr()<.75?mkTree(vr,.8):mkHedge();t.position.x=x;L2.g.add(t);L2.blocked.set(x,t)}
@@ -1776,7 +1779,7 @@ const JUMP=(()=>{const a=(new URLSearchParams(location.search).get('at')||'').to
   const z={lake:0,poe:1,science:2,frist:3,nassau:4,'nassau-st':4,'nassau-hall':5,hall:5}[a];if(z!=null)return ZONES[z].at+1;if(a==='prospect'||a==='street'||a==='clubs')return fracRow(PROS_F)-8;return null})();
 function start(mode){if(JUMP!=null&&mode!=='race')mode='practice';au();if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();resetRun(mode);
   if(mode==='race')raceBegin();else raceOff();
-  if(JUMP!=null&&mode!=='race'&&P){P.row=P.fr=P.tr=JUMP;P.t=1;P.x=0;P.ride=null;G.maxRow=JUMP;G.zone=zoneAt(JUMP);G.official=false;setTimeout(()=>{try{updHud()}catch{}},50)}
+  G.tour=JUMP!=null&&mode!=='race';if(JUMP!=null&&mode!=='race'&&P){P.row=P.fr=P.tr=JUMP;P.t=1;P.x=0;P.ride=null;G.maxRow=JUMP;G.zone=zoneAt(JUMP);G.official=false;setTimeout(()=>{try{updHud()}catch{}},50)}
   G.state='play';if(G.official){const st=stats();st.todayDay=dayNo;st.today={score:0,row:0,picks:[],zone:0,cc:0,death:'idle'};if(st.last===dayNo-1)st.streak=(st.streak||0)+1;else if(st.last!==dayNo)st.streak=1;st.last=dayNo;store.set('stats',st)}G.camK=G.camK||0;$('#title').classList.remove('on');$('#dead').classList.remove('on');$('#hud').classList.add('on');document.body.classList.add('playing');
   setTimeout(()=>showLoc(G.zone),400);setTimeout(()=>{if(G.state==='play'){walkPlay(0,4.95,1,.9);G.walkAt=G.runT}},700);setTimeout(()=>{if(G.state==='play'&&G.maxRow<6)toast('Carnegie built this lake so you’d row instead of tackle. The Shea docks came loose. Hop on.')},5200);if(G.mode==='daily'&&!G.official)toast('Replaying today’s road. Only your first run counts.');canvas.focus({preventScroll:true})}
 /* ================= race room (WebRTC via PeerJS; host relays to everyone) ================= */
@@ -2011,8 +2014,12 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   if(G.state==='play'&&!G.howled&&env.clock>=1440){G.howled=1;G.freeze=2.2;toast('Midnight. The Holder Howl. Traffic stops to scream into the void.',3600);howl();G.shake=.25}
   const pr=specRow()??(P?P.row:0);
   /* band charge: marches straight down the road at you */
-  if(G.state==='play'&&!G.charge&&G.zone>=1&&G.maxRow>=G.nextCharge){const o=mkBand();o.g.rotation.y=-Math.PI/2;const cx=clamp(Math.round(P.x+(rnd()*2-1)),-C+1,C-1);const gz=-(P.row+17);o.g.position.set(cx,0,gz);scene.add(o.g);G.charge={o,cx,gz};G.nextCharge=G.maxRow+30+((rnd()*18)|0);toast('The Band is marching straight down Washington Road. Get out of the way.',3600);SFX.horn();G.shake=.2}
-  if(G.charge){const ch=G.charge;ch.gz+=dt*2.4;ch.o.g.position.z=ch.gz;const lr=Math.round(-ch.gz);const ln=lanes.get(lr);ch.o.g.position.y=damp(ch.o.g.position.y,ln?ln.top:0,8,dt);
+  if(G.state==='play'&&G.mode!=='race'&&!G.charge&&G.zone>=1&&G.maxRow>=G.nextCharge&&(()=>{const gz=-(P.row+17),c0=clamp(Math.round(P.x+(rnd()*2-1)),-C+1,C-1);const cols=[...Array(2*C-1)].map((_,i)=>i-C+1).sort((a,b)=>Math.abs(a-c0)-Math.abs(b-c0));G.chSpawn=cols.find(cx=>bandClear(gz,cx,true));G.chGz=gz;return G.chSpawn!==undefined})()){const o=mkBand();o.g.rotation.y=-Math.PI/2;const cx=G.chSpawn;const gz=G.chGz;o.g.position.set(cx,0,gz);scene.add(o.g);G.charge={o,cx,gz};for(const L of lanes.values())if(L.type==='road'&&L.row<=-(gz-3.4)+.6&&L.row>=-(gz+3.1)-.45)L.chY=G.charge;G.nextCharge=G.maxRow+30+((rnd()*18)|0);toast('The Band is marching straight down Washington Road. Get out of the way.',3600);SFX.horn();G.shake=.2}
+  if(G.charge){const ch=G.charge;
+    /* the band yields: it marks time at the curb until the next road has a gap at its column; then that lane's cars brake and wait until the whole band has passed */
+    {const fr=-(ch.gz+3.1);let hold=false;for(const L of lanes.values()){if(L.type!=='road'||L.chY===ch)continue;const d=fr-L.row;if(d<.45||d>1.4)continue;
+      if(laneClear(L,ch.cx,false))L.chY=ch;else hold=true}
+      ch.hold=hold;if(!hold)ch.gz+=dt*2.4}ch.o.g.position.z=ch.gz;const lr=Math.round(-ch.gz);const ln=lanes.get(lr);ch.o.g.position.y=damp(ch.o.g.position.y,ln?ln.top:0,8,dt);
     const ph=U.time.value*9;ch.o.ps.forEach((p,i)=>{walk(p,ph+i*.4,.9);p.b.position.y=Math.abs(Math.sin(ph+i*.4))*.09;if(p.baton){p.baton.rotation.x=U.time.value*14}if(p.flag)p.flag.rotation.y=Math.sin(U.time.value*5+i)*.4});
     if(G.state==='play'&&P.alive){const pz=-(P.t<.5?P.fr:P.tr);if(Math.abs(worldX()-ch.cx)<.55&&pz>ch.gz-3.4&&pz<ch.gz+3.1)die('charge')}
     if(ch.gz-3.4>-(pr)+9){scene.remove(ch.o.g);G.charge=null}}
@@ -2021,7 +2028,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   if(bandRow!==null&&G.state==='play'&&!G.bandOn){G.bandOn=1;G.bandN=(G.bandN||0)+1;toast(BANDT[(G.bandN-1)%BANDT.length],3800);SFX.horn()}
   if(bandRow===null)G.bandOn=0;
   for(const L of lanes.values()){if(Math.abs(L.row-pr)>30)continue;
-    const halt=G.mode!=='race'&&bandRow!==null&&L.type==='road'&&Math.abs(L.row-bandRow)<=3;L.sf=damp(L.sf??1,halt?.12:1,2.5,dt);L.lt=(L.lt??t)+(G.freeze>0?0:dt*L.sf);const lt=L.lt;
+    const halt=G.mode!=='race'&&bandRow!==null&&L.type==='road'&&Math.abs(L.row-bandRow)<=3;const chHalt=!!G.charge&&L.chY===G.charge&&L.row<=-(G.charge.gz-3.4)+.6;L.sf=damp(L.sf??1,chHalt?0:halt?.12:1,chHalt?8:2.5,dt);L.lt=(L.lt??t)+(G.freeze>0?0:dt*L.sf);const lt=L.lt;
     if(halt&&G.state==='play'&&rnd()<dt*.6&&L.movers.length){SFX.horn()}
     for(const m of L.movers){if(m.kind==='dinky')continue;m.x=wrapX(m.x0,m.speed,L.p.band||L.type!=='road'||G.mode==='race'?t:lt,m.span);m.obj.position.x=m.x;const sp=Math.abs(m.speed);
       if(m.o.ws)for(const w of m.o.ws){w.rotation.z-=sp*dt/.17}
@@ -2048,7 +2055,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
     if(P.alive){if(P.t<1){if(P.fromRide){P.fx+=P.fromRide.speed*dt;P.tx+=P.fromRide.speed*dt}P.t=Math.min(1,P.t+dt/P.dur);if(P.t>=1)land()}
       else if(P.ride){if(Math.abs(P.ride.x+P.rideOff)>C+1.2){die('drift');}}
       if(P.jt>0){P.jt+=dt/.52;if(P.jt>=1){P.jt=0;if(P.queue){const q=P.queue;P.queue=null;move(q)}}}P.jh=P.jt>0?Math.sin(P.jt*Math.PI)*1.05:0;
-      if(G.state==='play'){G.idle+=rdt;const cdT=5.9+(G.idle-3.6)*1.35;if(G.idle>3.6&&!G.cd){G.cd=1;walkPlay(5.4,14.9,1.35,1)}if(G.idle<=3.6&&G.cd){G.cd=0;walkStop()}if(cdT>14.85)die('idle');if(P.row<G.maxRow-4)die('back')}
+      if(G.state==='play'){G.idle+=G.tour?0:rdt;const cdT=5.9+(G.idle-3.6)*1.35;if(G.idle>3.6&&!G.cd){G.cd=1;walkPlay(5.4,14.9,1.35,1)}if(G.idle<=3.6&&G.cd){G.cd=0;walkStop()}if(cdT>14.85)die('idle');if(P.row<G.maxRow-4)die('back')}
       const e=sm(P.t),x=worldX();const fL=LG(P.fr),tLn=LG(P.tr);const top=lerp(fL?fL.top:0,tLn?tLn.top:0,e)+((P.ride||(P.t<1&&P.fromRide))&&(!tLn||tLn.type==='water')?.06:0);
       const arc=P.t<1?Math.sin(P.t*Math.PI)*.42:0;P.bump=Math.max(0,P.bump-dt*6);
       rig.g.position.set(x,top+arc+P.jh+Math.sin(P.bump*Math.PI)*.12,-lerp(P.fr,P.tr,e));
