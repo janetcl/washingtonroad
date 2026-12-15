@@ -58,6 +58,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 #rcode{font:800 30px var(--disp);letter-spacing:.2em;text-transform:uppercase;text-align:center;background:rgba(255,255,255,.08);border:1.5px solid var(--rule);border-radius:6px;color:#fff;padding:10px;min-width:0}
 #rcode:focus{outline:none;border-color:var(--o2)}
 .rlab{font:700 12px var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.7}
+#rv2 .rgone{margin:6px 0 18px}#rgoneC{font-size:clamp(40px,10vw,64px);letter-spacing:.12em;color:rgba(255,255,255,.35);line-height:1;text-decoration:line-through;text-decoration-thickness:3px}#rv2 h3{font-size:clamp(30px,6vw,44px);margin:14px 0 8px;text-transform:uppercase}#rv2 p{margin:0;opacity:.8;max-width:34em}#rv2 .btn{margin-top:12px}
 #rcodeBig{font-size:clamp(52px,13vw,84px);letter-spacing:.12em;color:var(--o2);line-height:1}
 .rstat{margin:0;min-height:1.4em;font:500 16px var(--sans);opacity:.9}.rstat.err{color:#ff8a7a}
 #rclose{justify-self:start}
@@ -363,6 +364,12 @@ body.playing .topr{display:none}
     <button class="btn" id="rstart" hidden>Start race<small id="rstartS">Everyone starts together</small></button>
     <button class="btn" id="rready" hidden><span id="rreadyT">I’m ready</span><small id="rreadyS">Tap when you’re set</small></button>
   </div>
+  <div id="rv2" class="rv" hidden>
+    <div class="rgone"><div class="rlab">Room code</div><div id="rgoneC" class="d">-----</div>
+      <h3 class="d">This room isn’t open</h3>
+      <p>The host may have closed the game or left the page. A room only stays open while the host’s game is running, so ask them to create a new one and send you the new link.</p></div>
+    <button class="btn" id="rgoneHost">Start your own room<small>Get a code to send</small></button>
+    <button class="btn alt" id="rgoneRetry">Try again<small>If they just reopened it</small></button></div>
   <p id="rstat" class="rstat"></p>
   <button class="pill" id="rclose">Leave</button>
 </div></section>
@@ -1780,7 +1787,7 @@ const loadPeer=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const sc=
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanName=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,14)||'Player';
 function rStat(t,err){const e=$('#rstat');e.textContent=t;e.classList.toggle('err',!!err)}
-function rView(n){$('#rv0').hidden=n!==0;$('#rv1').hidden=n!==1}
+function rView(n){$('#rv0').hidden=n!==0;$('#rv1').hidden=n!==1;$('#rv2').hidden=n!==2}
 function myInfo(){return{name:cleanName(rName),skin}}
 function rSendHost(m){const c=[...RACE.conns.values()][0];try{if(c&&c.open)c.send(m)}catch{}}
 function rBcast(m,except){for(const[id,c]of RACE.conns)if(id!==except)try{if(c.open)c.send(m)}catch{}}
@@ -1792,7 +1799,7 @@ function rRoom(){$('#race').classList.add('on');rView(1);$('#rcodeBig').textCont
 function raceOpen(code){if(RACE.peer&&RACE.code){rRoom();return}$('#race').classList.add('on');rView(0);rStat('');if(code){$('#rcode').value=code;raceJoin()}else setTimeout(()=>{try{$('#rcode').focus({preventScroll:true})}catch{}},60)}
 function raceLeave(){try{for(const c of RACE.conns.values())c.close()}catch{}try{RACE.peer&&RACE.peer.destroy()}catch{}RACE.peer=null;RACE.conns.clear();RACE.code='';RACE.connecting=false;RACE.joining='';RACE.inRace=false;RACE.last=null;
   raceOff();for(const id of[...RACE.players.keys()])rDrop(id);$('#race').classList.remove('on')}
-async function raceHost(){raceLeave();$('#race').classList.add('on');rStat('Setting up the room…');try{await Promise.all([loadPeer(),iceReady()])}catch(e){rStat(e.message,1);return}
+async function raceHost(){raceLeave();$('#race').classList.add('on');rView(-1);rStat('Setting up the room…');try{await Promise.all([loadPeer(),iceReady()])}catch(e){rStat(e.message,1);return}
   const tryOne=n=>{const code=[...Array(5)].map(()=>RCH[(Math.random()*RCH.length)|0]).join('');const pr=new Peer(rPid(code),PEER_OPTS);RACE.peer=pr;RACE.host=true;
     pr.on('open',()=>{RACE.code=code;RACE.me='host';rAdd('host',myInfo());rStat('');rRoom()});
     pr.on('connection',c=>{c.on('open',()=>{if(RACE.players.size>=RMAX){try{c.send({t:'full'})}catch{}setTimeout(()=>c.close(),300);return}RACE.conns.set(c.peer,c);
@@ -1830,7 +1837,8 @@ async function raceJoin(){const code=($('#rcode').value||'').toUpperCase().repla
   pr.on('open',id=>{if(!live())return;RACE.me=id;dial()});
   /* late errors after the channel is open are harmless: ignore them */
   pr.on('error',e=>{console.warn('[race] guest peer error',e.type,e);if(!live()||joined)return;
-    fail(e.type==='peer-unavailable'?'No room found for '+code+'. Check the code, and make sure the host still has the room open.':'Race service error ('+(e.type||e.message)+'). Tap Join to try again.')})}
+    if(e.type==='peer-unavailable'){if(!live()||joined)return;RACE.joining='';RACE.connecting=false;$('#rcode').value=code;$('#rgoneC').textContent=code;rStat('');rView(2);return}
+    fail('Race service error ('+(e.type||e.message)+'). Tap Join to try again.')})}
 function rState(id,m){const p=RACE.players.get(id);if(!p)return;const was=p.alive;Object.assign(p,{row:+m.r||0,x:+m.x||0,alive:!!m.a,max:m.m|0,score:m.sc|0,fin:+m.f||0});
   if(was&&!p.alive&&RACE.on&&(G.state==='play'||G.state==='spectate')&&RACE.racers.includes(id))toast(`${p.name} went down at lane ${p.max}.`,2400)}
 function rOnHost(id,m){if(!m||typeof m!=='object')return;
@@ -1924,7 +1932,7 @@ function raceTick(dt){if(!RACE.peer)return;rlTick(dt);const me=RACE.players.get(
       e.innerHTML=(RACE.ended?(S[0]&&S[0].id===RACE.me?'🏆 You win! ':`${esc(S[0]?.name||'')} wins. `):'Still running… ')+'<span style="font-weight:600;font-size:17px;display:block;margin-top:4px">'+S.map((p,i)=>`${i+1}. ${esc(p.name)}${p.id===RACE.me?' (you)':''} · ${p.fin?'Nassau Hall':p.max+' lanes'}${p.alive&&!p.fin?' · running':''}`).join('<br>')+'</span>'}}}
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 $('#raceb').onclick=()=>raceOpen();$('#rhost').onclick=raceHost;$('#rjoin').onclick=raceJoin;$('#rcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();raceJoin()}});
-$('#rclose').onclick=()=>{raceLeave();if(G.state==='dead')toTitle()};$('#rstart').onclick=raceGo;$('#rready').onclick=()=>{const me=RACE.players.get(RACE.me);if(!me||RACE.host)return;me.ready=!me.ready;rSendHost({t:'ready',v:me.ready});rLobby();rlTags()};
+$('#rclose').onclick=()=>{raceLeave();if(G.state==='dead')toTitle()};$('#rstart').onclick=raceGo;$('#rgoneHost').onclick=raceHost;$('#rgoneRetry').onclick=raceJoin;$('#rready').onclick=()=>{const me=RACE.players.get(RACE.me);if(!me||RACE.host)return;me.ready=!me.ready;rSendHost({t:'ready',v:me.ready});rLobby();rlTags()};
 $('#rname').addEventListener('input',e=>{rName=e.target.value;store.set('rname',rName);clearTimeout(RACE.nT);RACE.nT=setTimeout(rSetMe,250)});
 $('#rskins').addEventListener('click',e=>{const b=e.target.closest('.rsk');if(!b||b.disabled)return;skin=b.dataset.k;store.set('skin',skin);PK.i=Math.max(0,SKINS.findIndex(s=>s.k===skin));try{pkRender()}catch{}rSetMe();rLobby()});
 $('#rlink').onclick=async()=>{const u=`https://${SITE}/?race=${RACE.code}`,b=$('#rlink');try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Race me on Washington Road',text:`Join my Washington Road race room: ${RACE.code}`,url:u});return}await navigator.clipboard.writeText(u);b.textContent='Copied!';setTimeout(()=>b.textContent='Copy invite link',1800)}catch{b.textContent=u}};
