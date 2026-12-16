@@ -860,9 +860,16 @@ const TIERS=[
 const CUPM={};
 function mkPickup(tier){const g=new THREE.Group(),it=new THREE.Group();g.add(it);const T0=TIERS[tier];
   if(tier<2){const k=tier?'sw':'wawa';CUPM[k]=CUPM[k]||new THREE.MeshStandardMaterial({map:cupTex(k),roughness:.6});M(cyl(.12,.09,.3,24),[CUPM[k],std(0xf3efe6),std(0xf3efe6)],it,0,0,0);M(cyl(.128,.125,.045,24),std(0xf6f4ef),it,0,.17,0);M(cyl(.04,.06,.03,12),std(0xf6f4ef),it,0,.205,0)}
-  else if(tier===2){const b=M(cap(.085,.34),std(0xd49a55,{roughness:.7}),it,0,0,0);b.rotation.z=Math.PI/2;b.scale.set(1,1,1.05);const l=M(cap(.088,.32),std(0x5fae3a,{roughness:.8}),it,0,.02,0);l.rotation.z=Math.PI/2;l.scale.set(.5,1,1.1);
-    for(const x of[-.12,0,.12])M(cyl(.07,.07,.02,14),std(0xd93a2a,{roughness:.4}),it,x,.035,0).rotation.z=Math.PI/2;const t=M(cap(.08,.3),std(0xe2a865,{roughness:.7}),it,0,.06,0);t.rotation.z=Math.PI/2;t.scale.set(.55,1,1.02);M(box(.18,.18,.2),std(0xf4f0e6),it,-.16,-.02,0)}
-  else if(tier===3){const s=M(cyl(.055,.055,.4,16),std(0xefe2bd,{roughness:.8}),it,0,0,0);s.rotation.z=Math.PI/2;M(G_('rib',()=>new THREE.TorusGeometry(.06,.012,6,16)),std(0xee7420),it,0,0,0).rotation.y=Math.PI/2;M(cyl(.035,.035,.012,14),std(0xa0161e,{roughness:.4}),it,0,-.02,.062).rotation.x=Math.PI/2}
+  else if(tier===2){/* a proper hoagie along x: wax paper cradling one end from below, bottom roll, meat, cheese, lettuce, tomato, split sesame top roll */
+    const paper=M(G_('hpaper',()=>new THREE.CylinderGeometry(.082,.082,.25,20,1,true,Math.PI,Math.PI)),std(0xf3ede0,{roughness:.9,side:THREE.DoubleSide}),it,-.115,-.018,0);paper.rotation.z=Math.PI/2;paper.scale.set(.66,1,1);
+    const bot=M(cap(.072,.33),std(0xd8a15e,{roughness:.75}),it,0,-.02,0);bot.rotation.z=Math.PI/2;bot.scale.set(.55,1,1);
+    const meat=M(cap(.08,.33),std(0xc8615f,{roughness:.6}),it,0,.012,0);meat.rotation.z=Math.PI/2;meat.scale.set(.18,1,1.02);
+    for(const[x,z,r]of[[-.13,.06,.5],[.02,-.065,-.4],[.14,.06,.7]])M(box(.075,.012,.075),std(0xf2c64a,{roughness:.5}),it,x,.026,z).rotation.y=r;
+    const let_=M(cap(.088,.34),std(0x63b23c,{roughness:.85}),it,0,.036,0);let_.rotation.z=Math.PI/2;let_.scale.set(.16,1,1.08);
+    for(const[x,z]of[[-.12,.045],[0,-.05],[.12,.045]])M(cyl(.045,.045,.014,14),std(0xdc3b2b,{roughness:.4}),it,x,.046,z);
+    const top=M(cap(.074,.31),std(0xe0a862,{roughness:.7}),it,0,.088,0);top.rotation.z=Math.PI/2;top.scale.set(.6,1,1);
+    for(let k=0;k<9;k++)M(sph(.008,6,4),std(0xf6eedb),it,-.15+k*.0375,.129,((k*37)%5-2)*.012)}
+    else if(tier===3){const s=M(cyl(.055,.055,.4,16),std(0xefe2bd,{roughness:.8}),it,0,0,0);s.rotation.z=Math.PI/2;M(G_('rib',()=>new THREE.TorusGeometry(.06,.012,6,16)),std(0xee7420),it,0,0,0).rotation.y=Math.PI/2;M(cyl(.035,.035,.012,14),std(0xa0161e,{roughness:.4}),it,0,-.02,.062).rotation.x=Math.PI/2}
   else{const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push(new THREE.Vector2(.07+Math.pow(t,1.6)*.16,.3-t*.3))}M(G_('bell',()=>new THREE.LatheGeometry(pts,28)),std(0xe0ad3c,{metalness:1,roughness:.18,emissive:0x5a3800,side:THREE.DoubleSide}),it,0,-.15,0);M(sph(.05,12,10),MAT.gold,it,0,-.18,0);M(G_('ringB',()=>new THREE.TorusGeometry(.04,.012,6,12)),MAT.gold,it,0,.17,0)}
   const shd=new THREE.Mesh(G_('glowP',()=>{const p=new THREE.PlaneGeometry(1,1);p.rotateX(-Math.PI/2);return p}),MC.get('pkShd')||(MC.set('pkShd',new THREE.MeshBasicMaterial({map:T.glow,color:0x000000,transparent:true,opacity:.34,depthWrite:false})),MC.get('pkShd')));shd.position.y=-.38;shd.scale.setScalar(.8);g.add(shd);
   const ring=new THREE.Mesh(G_('glowP',()=>null),MC.get('ring'+tier)||(MC.set('ring'+tier,new THREE.MeshBasicMaterial({map:T.glow,color:T0.col,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false})),MC.get('ring'+tier)));ring.position.y=-.3;ring.scale.setScalar(.65+tier*.08);g.add(ring);
