@@ -785,7 +785,12 @@ function mkBus(){const g=new THREE.Group();const p=phys(0xf07318,{metalness:.25}
   M(rbox(3.3,.95,.92,.14),p,g,0,.68,0);M(rbox(3.12,.34,.94,.06),MAT.glass,g,0,.92,0);M(box(3.32,.07,.935),std(0x111),g,0,.52,0,false);
   const st=MC.get('busSign')||(MC.set('busSign',new THREE.MeshStandardMaterial({map:signTex('TIGERTRANSIT',{bg:'#111',fg:'#f6a24a',border:'#111',font:'800 64px "Barlow Condensed",Impact,sans-serif'}),roughness:.5})),MC.get('busSign'));
   for(const sd of[-1,1]){const s=M(G_('busSign',()=>new THREE.PlaneGeometry(1.7,.26)),st,g,-.2,.33,sd*.468,false);if(sd<0)s.rotation.y=Math.PI}
-  M(rbox(1.2,.14,.6,.04),std(0xdedad2),g,-.3,1.2,0);lights(g,3.3,.45,.92);const ws=wheels(g,3.3,.92,.2);return{g,len:3.35,ws}}
+  M(rbox(1.2,.14,.6,.04),std(0xdedad2),g,-.55,1.2,0);lights(g,3.3,.45,.92);
+  /* clear front (+x) vs back so it never reads as driving in reverse */
+  M(box(.03,.44,.84),MAT.glass,g,1.655,.88,0,false);M(box(.025,.09,.62),std(0xffa040,{emissive:0xff8a20,emissiveIntensity:1.3}),g,1.66,1.08,0,false);
+  M(box(.08,.12,.96),std(0x222222),g,1.67,.38,0,false);M(box(.34,.62,.012),MAT.glass,g,1.18,.66,-.468,false);
+  M(box(.5,.355,.955),p,g,-1.33,.92,0,false);M(box(.03,.24,.62),std(0x1a1a1a),g,-1.66,.64,0,false);M(box(.08,.12,.96),std(0x222222),g,-1.67,.38,0,false);
+  const ws=wheels(g,3.3,.92,.2);return{g,len:3.35,ws}}
 function mkPsafe(){const g=new THREE.Group();const c=mkCar(0xf3f3f1);g.add(c.g);
   for(const sd of[-1,1]){M(box(1.6,.06,.01),std(0xee7420),g,0,.42,sd*.425,false);M(box(1.6,.03,.01),std(0x111),g,0,.36,sd*.425,false)}
   M(box(.16,.07,.5),MAT.black,g,-.12,.95,0);M(box(.12,.06,.2),MAT.barB,g,-.12,.99,-.13,false);M(box(.12,.06,.2),MAT.barR,g,-.12,.99,.13,false);return{g,len:1.75,ws:c.ws}}
