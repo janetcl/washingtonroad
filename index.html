@@ -858,17 +858,24 @@ const TIERS=[
   {k:'clap',name:'The Nassau Hall clapper',pts:100,col:0xffc23d,css:'#ffc23d',em:'🔔',ink:'#4a3000'},
 ];
 const CUPM={};
+/* deli wrap for the hoagie pickup: cream paper, red edge stripes, a generic red "HOT HOAGIES" stamp (around the circumference) */
+function hoagieWrapTex(){const[c,g]=cvs(512,256);g.fillStyle='#f4eedc';g.fillRect(0,0,512,256);
+  g.fillStyle='rgba(120,100,60,.06)';for(let i=0;i<80;i++)g.fillRect((i*97)%512,(i*53)%256,1,40);
+  g.fillStyle='#c8202e';g.fillRect(0,0,512,14);g.fillRect(0,242,512,14);
+  g.font='900 46px "Barlow Condensed",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(200,32,46,.9)';
+  for(const x of[64,192,320,448]){g.save();g.translate(x,128);g.rotate(Math.PI/2);g.fillText('HOAGIES',0,0);g.restore()}
+  return tex(c,{rep:false})}
 function mkPickup(tier){const g=new THREE.Group(),it=new THREE.Group();g.add(it);const T0=TIERS[tier];
   if(tier<2){const k=tier?'sw':'wawa';CUPM[k]=CUPM[k]||new THREE.MeshStandardMaterial({map:cupTex(k),roughness:.6});M(cyl(.12,.09,.3,24),[CUPM[k],std(0xf3efe6),std(0xf3efe6)],it,0,0,0);M(cyl(.128,.125,.045,24),std(0xf6f4ef),it,0,.17,0);M(cyl(.04,.06,.03,12),std(0xf6f4ef),it,0,.205,0)}
   else if(tier===2){/* a proper hoagie along x: wax paper cradling one end from below, bottom roll, meat, cheese, lettuce, tomato, split sesame top roll */
-    const paper=M(G_('hpaper',()=>new THREE.CylinderGeometry(.082,.082,.25,20,1,true,Math.PI,Math.PI)),std(0xf3ede0,{roughness:.9,side:THREE.DoubleSide}),it,-.115,-.018,0);paper.rotation.z=Math.PI/2;paper.scale.set(.66,1,1);
+    const wrap=M(G_('hwrap',()=>new THREE.CylinderGeometry(.093,.093,.24,32,1,true)),MC.get('hwrapM')||(MC.set('hwrapM',new THREE.MeshStandardMaterial({map:hoagieWrapTex(),roughness:.85,side:THREE.DoubleSide})),MC.get('hwrapM')),it,-.13,.036,0);wrap.rotation.z=Math.PI/2;wrap.scale.set(1.2,1,1.04);
     const bot=M(cap(.072,.33),std(0xd8a15e,{roughness:.75}),it,0,-.02,0);bot.rotation.z=Math.PI/2;bot.scale.set(.55,1,1);
     const meat=M(cap(.08,.33),std(0xc8615f,{roughness:.6}),it,0,.012,0);meat.rotation.z=Math.PI/2;meat.scale.set(.18,1,1.02);
-    for(const[x,z,r]of[[-.13,.06,.5],[.02,-.065,-.4],[.14,.06,.7]])M(box(.075,.012,.075),std(0xf2c64a,{roughness:.5}),it,x,.026,z).rotation.y=r;
-    const let_=M(cap(.088,.34),std(0x63b23c,{roughness:.85}),it,0,.036,0);let_.rotation.z=Math.PI/2;let_.scale.set(.16,1,1.08);
+    for(const[x,z,r]of[[.04,-.065,-.4],[.15,.06,.7]])M(box(.075,.012,.075),std(0xf2c64a,{roughness:.5}),it,x,.026,z).rotation.y=r;
+    const let_=M(cap(.088,.34),std(0x63b23c,{roughness:.85}),it,0,.036,0);let_.rotation.z=Math.PI/2;let_.scale.set(.16,1,1);
     for(const[x,z]of[[-.12,.045],[0,-.05],[.12,.045]])M(cyl(.045,.045,.014,14),std(0xdc3b2b,{roughness:.4}),it,x,.046,z);
     const top=M(cap(.074,.31),std(0xe0a862,{roughness:.7}),it,0,.088,0);top.rotation.z=Math.PI/2;top.scale.set(.6,1,1);
-    for(let k=0;k<9;k++)M(sph(.008,6,4),std(0xf6eedb),it,-.15+k*.0375,.129,((k*37)%5-2)*.012)}
+    for(let k=0;k<6;k++)M(sph(.008,6,4),std(0xf6eedb),it,.01+k*.037,.129,((k*37)%5-2)*.012)}
     else if(tier===3){const s=M(cyl(.055,.055,.4,16),std(0xefe2bd,{roughness:.8}),it,0,0,0);s.rotation.z=Math.PI/2;M(G_('rib',()=>new THREE.TorusGeometry(.06,.012,6,16)),std(0xee7420),it,0,0,0).rotation.y=Math.PI/2;M(cyl(.035,.035,.012,14),std(0xa0161e,{roughness:.4}),it,0,-.02,.062).rotation.x=Math.PI/2}
   else{const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push(new THREE.Vector2(.07+Math.pow(t,1.6)*.16,.3-t*.3))}M(G_('bell',()=>new THREE.LatheGeometry(pts,28)),std(0xe0ad3c,{metalness:1,roughness:.18,emissive:0x5a3800,side:THREE.DoubleSide}),it,0,-.15,0);M(sph(.05,12,10),MAT.gold,it,0,-.18,0);M(G_('ringB',()=>new THREE.TorusGeometry(.04,.012,6,12)),MAT.gold,it,0,.17,0)}
   const shd=new THREE.Mesh(G_('glowP',()=>{const p=new THREE.PlaneGeometry(1,1);p.rotateX(-Math.PI/2);return p}),MC.get('pkShd')||(MC.set('pkShd',new THREE.MeshBasicMaterial({map:T.glow,color:0x000000,transparent:true,opacity:.34,depthWrite:false})),MC.get('pkShd')));shd.position.y=-.38;shd.scale.setScalar(.8);g.add(shd);
