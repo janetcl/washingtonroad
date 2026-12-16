@@ -108,6 +108,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--o2);outline-offset:
 #club .eb{color:var(--o2);margin-bottom:6px}
 #club p{margin:0;font:500 15px/1.4 var(--sans)}
 body:not(.playing) #club{display:none}
+/* phones: info boxes share one strip at the bottom-left (over lanes you've already crossed), clear of the HUD and the jump button */
+@media(max-width:700px){#toast,#club{left:max(12px,env(safe-area-inset-left));right:max(104px,calc(env(safe-area-inset-right) + 104px));top:auto;bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px));max-width:none;width:auto}#toast{transform:translateY(14px);font:500 13.5px/1.35 var(--sans);padding:9px 12px 9px 11px;background:rgba(12,11,10,.88)}#toast.on{transform:none}#club{padding:9px 12px 10px 11px}#club p{font:500 13.5px/1.35 var(--sans)}#club .eb{font-size:11px;margin-bottom:4px}#loc{right:max(104px,calc(env(safe-area-inset-right) + 104px))}#rbar{bottom:max(132px,calc(env(safe-area-inset-bottom) + 122px))}}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .pop{position:fixed;font:italic 900 28px/1 var(--disp);pointer-events:none;white-space:nowrap;animation:pop 1.1s cubic-bezier(.2,.8,.2,1) forwards;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 .pop small{display:block;font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;text-align:center}
@@ -1468,7 +1470,7 @@ let REAL=null;function realReset(){REAL={'-1':[],'1':[]};PROS=fracRow(PROS_F);fo
 function clubToast(){if(G.state!=='play'||!REAL)return;G.seenClub=G.seenClub||{};
   if(P.row>=PROS-2&&P.row<PROS+2&&!G.seenClub.pros){G.seenClub.pros=1;G.clubT=G.runT;toast('Prospect Avenue. The Street. Eleven eating clubs, zero sleep, one very long Lawnparties.',4200);return}
   if(G.runT-(G.clubT??-99)<2.6)return;const c=[...REAL['-1'],...REAL['1']].filter(b=>b.club&&!G.seenClub[b.n]&&Math.abs(b.row-P.row)<=2).sort((a,b)=>a.row-b.row)[0];
-  if(c){G.seenClub[c.n]=1;G.clubT=G.runT;const el=$('#club');const[a,...r]=c.joke.split('. ');el.innerHTML=`<div class="eb">The Street · ${c.n}</div><p>${c.joke.slice(a.length+2)||c.joke}</p>`;el.classList.add('on');clearTimeout(G.clubTO);G.clubTO=setTimeout(()=>el.classList.remove('on'),4600)}}
+  if(c){G.seenClub[c.n]=1;G.clubT=G.runT;mobWait(()=>{const el=$('#club');const[a,...r]=c.joke.split('. ');el.innerHTML=`<div class="eb">The Street · ${c.n}</div><p>${c.joke.slice(a.length+2)||c.joke}</p>`;if(MOB.matches)$('#toast').classList.remove('on');el.classList.add('on');clearTimeout(G.clubTO);G.clubTO=setTimeout(()=>el.classList.remove('on'),4600)},['#loc'])}}
 function REAL_AT(side,row){if(!REAL)realReset();return REAL[side].find(b=>b.pri&&!b.done&&b.row<=row+1&&b.row>=row-3)||REAL[side].find(b=>!b.done&&b.row<=row+1&&b.row>=row-(b.club?24:14))}
 function mkPlate(n){const k='pl'+n;const g=new THREE.Group();M(box(.16,.55,1.5),MAT.stone,g,0,.27,0);const m=MC.get(k)||(MC.set(k,new THREE.MeshStandardMaterial({map:signTex(n.toUpperCase(),{bg:'#d8cfbe',fg:'#3a2e22',border:'#b9ad98',font:'bold 40px Georgia,serif'}),roughness:.8})),MC.get(k));const pl=M(G_('plq',()=>new THREE.PlaneGeometry(1.4,.35)),m,g,-.085,.32,0,false);pl.rotation.y=-Math.PI/2;return g}
 function mkReal(b,d,side,r){const st=b.st;if(b.club){const FL=4.8;const B=mkClub(st,FL,side);const wr=new THREE.Group();B.g.rotation.y=side*Math.PI/2;B.g.scale.x=Math.min(1,2.7/B.w);B.g.position.z=-.6;wr.add(B.g);return{g:wr,w:FL}}const fin=g=>{g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g};
@@ -1587,8 +1589,11 @@ setMute(A.mute);
 
 /* ================= UI helpers ================= */
 const ICON=t=>`<b style="background:${TIERS[t].css};color:${TIERS[t].ink}">${['W','SW','H','DD','🔔'][t]==='🔔'?'★':['W','SW','H','DD'][t]}</b>`;
-let toastT=0;function toast(m,dur=3200){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),dur)}
-let locT=0;function showLoc(z){$('#lk').textContent=`Zone ${z+1} of ${ZONES.length}`;$('#ln').textContent=ZONES[z].name;$('#lt').textContent=clockStr(env.clock);$('#ls').textContent=ZONES[z].sub;const e=$('#loc');e.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>e.classList.remove('on'),4200)}
+const MOB=matchMedia('(max-width:700px)');const isOn=id=>$(id).classList.contains('on');
+/* on phones the info strip holds one box at a time: wait (up to ~4s) for higher-priority boxes, else skip */
+function mobWait(fn,blockers,t0=performance.now()){if(!MOB.matches||!blockers.some(isOn))return fn();if(performance.now()-t0>4000)return;setTimeout(()=>mobWait(fn,blockers,t0),250)}
+let toastT=0;function toast(m,dur=3200){mobWait(()=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),dur)},['#loc','#club'])}
+let locT=0;function showLoc(z){$('#lk').textContent=`Zone ${z+1} of ${ZONES.length}`;$('#ln').textContent=ZONES[z].name;$('#lt').textContent=clockStr(env.clock);$('#ls').textContent=ZONES[z].sub;const e=$('#loc');if(MOB.matches){$('#toast').classList.remove('on');$('#club').classList.remove('on')}e.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>e.classList.remove('on'),4200)}
 const _p=new THREE.Vector3();
 function pop(text,wp,color='#fff',sub=''){_p.copy(wp).project(camera);const x=(_p.x*.5+.5)*innerWidth,y=(-_p.y*.5+.5)*innerHeight;const e=document.createElement('div');e.className='pop';e.style.left=x+'px';e.style.top=(y-40)+'px';e.style.color=color;e.textContent=text;if(sub){const s=document.createElement('small');s.textContent=sub;e.appendChild(s)}document.body.appendChild(e);setTimeout(()=>e.remove(),1200)}
 function fmt(n){return n.toLocaleString('en-US')}
