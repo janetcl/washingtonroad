@@ -1247,7 +1247,7 @@ function planLane(r){
     if(type==='road'){p.dir=forced.dir;const sp=(1.9+R()*1.6)*(1+diff*.9)*(p.wide>=4?1.15:1);const n=2+(R()<.45+diff*.4?1:0)+(diff>.5&&R()<.4?1:0);const S=2*W+4;
       for(let i=0;i<n;i++){const k=wpick(R,ROADK[z]);const L=LEN[k];p.movers.push({kind:k,x0:i*S/n+R()*Math.max(0,S/n-L-2.4),speed:p.dir*sp*(k==='bus'||k==='truck'?.8:1),span:S,paint:pick(R,PAINTS)})}}
     else if(type==='path'){p.dir=R()<.5?1:-1;
-      if(r>=nextBand&&z>=1){p.band=true;nextBand=r+28+((R()*16)|0);p.movers.push({kind:'band',x0:R()*20-30,speed:p.dir*1.1,span:46})}
+      if(r>=nextBand&&z>=1){nextBand=r+28+((R()*16)|0);const bx=R()*20-30;if((Math.imul((r^(seed|0))+0x9e37,2654435761)>>>15)&1){p.band=true;p.movers.push({kind:'band',x0:bx,speed:p.dir*1.1,span:46})}}
       else{const k0=wpick(R,PATHK[z]);if(k0==='tour'||k0==='tea'){p.movers.push({kind:k0,x0:R()*30,speed:p.dir*(.75+R()*.35),span:40})}
         else{const sp=(2.8+R()*1.6)*(1+diff*.55);const n=1+(R()<.6+diff*.3?1:0)+(diff>.5&&R()<.4?1:0);const S=2*W+4;for(let i=0;i<n;i++){const k=i?wpick(R,{prof:1,foot:1}):k0;p.movers.push({kind:k,x0:i*S/n+R()*Math.max(0,S/n-3),speed:p.dir*sp,span:S})}}}}
     else if(type==='water'){p.dir=prev&&prev.type==='water'?-prev.dir:(R()<.5?1:-1);const sp=(1.1+R()*.9)*(1+diff*.4);const S=2*W+6;let x=R()*3;
@@ -1626,7 +1626,7 @@ function resetRun(mode){
   P={rig,x:0,row:0,fx:0,fr:0,tx:0,tr:0,t:1,dur:.12,face:Math.PI/2,queue:null,ride:null,rideOff:0,alive:true,vel:null,spin:null,bump:0,dy:0,jt:0,jh:0,hurdle:0};
   rig.g.rotation.y=P.face;
   if(G.charge){scene.remove(G.charge.o.g);G.charge=null}harvClear();
-  Object.assign(G,{hNext:6,splatT:0,grace:0,seenArt:{},nextCharge:34,charge:null,mt:0,freeze:0,howled:0,cd:0,walkAt:-99,score:0,maxRow:0,picks:[],cc:0,combo:0,lastCC:-9,runT:0,idle:0,zone:0,death:null,ts:1,shake:0});
+  Object.assign(G,{hNext:6,splatT:0,grace:0,chRolled:0,seenArt:{},nextCharge:34,charge:null,mt:0,freeze:0,howled:0,cd:0,walkAt:-99,score:0,maxRow:0,picks:[],cc:0,combo:0,lastCC:-9,runT:0,idle:0,zone:0,death:null,ts:1,shake:0});
   const st=stats();G.official=mode==='daily'&&st.todayDay!==dayNo;
   grade.uniforms.desat.value=0;grade.uniforms.red.value=0;focus.set(0,0,0);env.tod=null;$('#combo').style.opacity=0;
   updHud();}
@@ -2032,8 +2032,9 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   const dt=rdt*G.ts;U.time.value+=dt;G.runT+=dt;if(G.freeze>0)G.freeze-=dt;else G.mt+=dt;if(G.mode==='race'&&RACE.on){G.freeze=0;G.mt=rClock()}const t=G.mt;
   if(G.state==='play'&&!G.howled&&env.clock>=1440){G.howled=1;G.freeze=2.2;toast('Midnight. The Holder Howl. Traffic stops to scream into the void.',3600);howl();G.shake=.25}
   const pr=specRow()??(P?P.row:0);
-  /* band charge: marches straight down the road at you */
-  if(G.state==='play'&&G.mode!=='race'&&!G.charge&&G.zone>=1&&G.maxRow>=G.nextCharge&&(()=>{const gz=-(P.row+17),c0=clamp(Math.round(P.x+(rnd()*2-1)),-C+1,C-1);const cols=[...Array(2*C-1)].map((_,i)=>i-C+1).sort((a,b)=>Math.abs(a-c0)-Math.abs(b-c0));G.chSpawn=cols.find(cx=>bandClear(gz,cx,true));G.chGz=gz;return G.chSpawn!==undefined})()){const o=mkBand();o.g.rotation.y=-Math.PI/2;const cx=G.chSpawn;const gz=G.chGz;o.g.position.set(cx,0,gz);scene.add(o.g);G.charge={o,cx,gz};for(const L of lanes.values())if(L.type==='road'&&L.row<=-(gz-3.4)+.6&&L.row>=-(gz+3.1)-.45)L.chY=G.charge;G.nextCharge=G.maxRow+30+((rnd()*18)|0);toast('The Band is marching straight down Washington Road. Get out of the way.',3600);SFX.horn();G.shake=.2}
+  /* band charge: marches straight down the road at you (only half the time it's due) */
+  if(G.state==='play'&&G.mode!=='race'&&!G.charge&&G.zone>=1&&G.maxRow>=G.nextCharge&&!G.chRolled){G.chRolled=1;if(rnd()<.5){G.nextCharge=G.maxRow+30+((rnd()*18)|0);G.chRolled=0}}
+  if(G.state==='play'&&G.mode!=='race'&&!G.charge&&G.zone>=1&&G.maxRow>=G.nextCharge&&(()=>{const gz=-(P.row+17),c0=clamp(Math.round(P.x+(rnd()*2-1)),-C+1,C-1);const cols=[...Array(2*C-1)].map((_,i)=>i-C+1).sort((a,b)=>Math.abs(a-c0)-Math.abs(b-c0));G.chSpawn=cols.find(cx=>bandClear(gz,cx,true));G.chGz=gz;return G.chSpawn!==undefined})()){const o=mkBand();o.g.rotation.y=-Math.PI/2;const cx=G.chSpawn;const gz=G.chGz;o.g.position.set(cx,0,gz);scene.add(o.g);G.charge={o,cx,gz};for(const L of lanes.values())if(L.type==='road'&&L.row<=-(gz-3.4)+.6&&L.row>=-(gz+3.1)-.45)L.chY=G.charge;G.nextCharge=G.maxRow+30+((rnd()*18)|0);G.chRolled=0;toast('The Band is marching straight down Washington Road. Get out of the way.',3600);SFX.horn();G.shake=.2}
   if(G.charge){const ch=G.charge;
     /* the band yields: it marks time at the curb until the next road has a gap at its column; then that lane's cars brake and wait until the whole band has passed */
     {const fr=-(ch.gz+3.1);let hold=false;for(const L of lanes.values()){if(L.type!=='road'||L.chY===ch)continue;const d=fr-L.row;if(d<.45||d>1.4)continue;
@@ -2047,7 +2048,7 @@ function frame(nowMs){requestAnimationFrame(frame);let rdt=Math.min(.05,(nowMs-l
   if(bandRow!==null&&G.state==='play'&&!G.bandOn){G.bandOn=1;G.bandN=(G.bandN||0)+1;toast(BANDT[(G.bandN-1)%BANDT.length],3800);SFX.horn()}
   if(bandRow===null)G.bandOn=0;
   for(const L of lanes.values()){if(Math.abs(L.row-pr)>30)continue;
-    const halt=G.mode!=='race'&&bandRow!==null&&L.type==='road'&&Math.abs(L.row-bandRow)<=3;const chHalt=!!G.charge&&L.chY===G.charge&&L.row<=-(G.charge.gz-3.4)+.6;L.sf=damp(L.sf??1,chHalt?0:halt?.12:1,chHalt?8:2.5,dt);L.lt=(L.lt??t)+(G.freeze>0?0:dt*L.sf);const lt=L.lt;
+    const halt=false;/* the band on its own path doesn't touch the roads, so traffic ignores it */const chHalt=!!G.charge&&L.chY===G.charge&&L.row<=-(G.charge.gz-3.4)+.6;L.sf=damp(L.sf??1,chHalt?0:halt?.12:1,chHalt?8:2.5,dt);L.lt=(L.lt??t)+(G.freeze>0?0:dt*L.sf);const lt=L.lt;
     if(halt&&G.state==='play'&&rnd()<dt*.6&&L.movers.length){SFX.horn()}
     for(const m of L.movers){if(m.kind==='dinky')continue;m.x=wrapX(m.x0,m.speed,L.p.band||L.type!=='road'||G.mode==='race'?t:lt,m.span);m.obj.position.x=m.x;const sp=Math.abs(m.speed);
       if(m.o.ws)for(const w of m.o.ws){w.rotation.z-=sp*dt/.17}
