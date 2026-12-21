@@ -1,0 +1,13 @@
+{
+  "name": "washington-road-tests",
+  "private": true,
+  "type": "module",
+  "description": "Regression checks for Washington Road (index.html). Run: npm install && npx playwright install chromium && npm test",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "three": "0.170.0"
+  }
+}

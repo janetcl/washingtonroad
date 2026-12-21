@@ -1870,7 +1870,9 @@ async function raceJoin(){const code=($('#rcode').value||'').toUpperCase().repla
   pr.on('error',e=>{console.warn('[race] guest peer error',e.type,e);if(!live()||joined)return;
     if(e.type==='peer-unavailable'){if(!live()||joined)return;RACE.joining='';RACE.connecting=false;$('#rcode').value=code;$('#rgoneC').textContent=code;rStat('');rView(2);return}
     fail('Race service error ('+(e.type||e.message)+'). Tap Join to try again.')})}
-function rState(id,m){const p=RACE.players.get(id);if(!p)return;const was=p.alive;Object.assign(p,{row:+m.r||0,x:+m.x||0,alive:!!m.a,max:m.m|0,score:m.sc|0,fin:+m.f||0,jh:+m.j||0});
+function rState(id,m){const p=RACE.players.get(id);if(!p)return;const was=p.alive;
+  if(m.k!=null&&RACE.on){const age=clamp(rClock()-m.k,0,.35);p.lag=p.lag==null?age:p.lag*.8+age*.2}
+  {const now=performance.now(),nr=Math.round(+m.r||0);if(p._lt&&nr===Math.round(p.row)){const d=(now-p._lt)/1000;if(d>.02)p.vx=clamp(lerp(p.vx||0,((+m.x||0)-p.x)/d,.5),-8,8)}else p.vx=0;p._lt=now}Object.assign(p,{row:+m.r||0,x:+m.x||0,alive:!!m.a,max:m.m|0,score:m.sc|0,fin:+m.f||0,jh:+m.j||0});
   if(was&&!p.alive&&RACE.on&&(G.state==='play'||G.state==='spectate')&&RACE.racers.includes(id))toast(`${p.name} went down at lane ${p.max}.`,2400)}
 function rOnHost(id,m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'||m.t==='me'){rAdd(id,m);if(m.t==='hi')try{RACE.conns.get(id).send({t:'welcome',seed:RACE.seed,last:RACE.last})}catch{}rPushRoster();if(RACE.on)rGhosts()}
@@ -1958,8 +1960,8 @@ $('#rspecN').onclick=()=>{const n=specPick(1);if(n)SPEC.id=n;specLabel()};$('#rs
 function ghostAnim(p,dt){const g=p.ghost,rg=p.grig;let h=p.gh;const tr=Math.round(p.row);
   if(!h)h=p.gh={x:p.x,r:tr,fx:p.x,fr:tr,tx:p.x,tr,t:1,face:Math.PI/2,jh:0};
   const L=lanes.get(tr),water=L&&L.type==='water';
-  if(tr!==h.tr||(!water&&Math.abs(p.x-h.tx)>.45)){h.fx=h.x;h.fr=h.r;h.tx=p.x;h.tr=tr;h.t=0;const ddx=h.tx-h.fx,ddr=h.tr-h.fr;if(Math.abs(ddx)+Math.abs(ddr)>.2)h.face=Math.atan2(ddr,ddx)}
-  if(h.t<1){h.t=Math.min(1,h.t+dt/.13);const e=sm(h.t);h.x=lerp(h.fx,h.tx,e);h.r=lerp(h.fr,h.tr,e)}else{h.x=damp(h.x,p.x,12,dt);h.tx=p.x;h.r=h.tr}
+  if(tr!==h.tr||(!water&&Math.abs(p.x-h.tx)>.45)){h.fx=h.x;h.fr=h.r;h.tx=p.x;h.tr=tr;h.t=Math.min(.85,((p.lag||0)+.06)/.13);const ddx=h.tx-h.fx,ddr=h.tr-h.fr;if(Math.abs(ddx)+Math.abs(ddr)>.2)h.face=Math.atan2(ddr,ddx)}
+  if(h.t<1){h.t=Math.min(1,h.t+dt/.13);const e=sm(h.t);h.x=lerp(h.fx,h.tx,e);h.r=lerp(h.fr,h.tr,e)}else{const lead=water?(p.vx||0)*(p.lag||0):0;h.x=damp(h.x,p.x+lead,12,dt);h.tx=p.x;h.r=h.tr}
   h.jh=damp(h.jh,p.jh||0,18,dt);const Lt=lanes.get(Math.round(h.r)),top=Lt?Lt.top:0,arc=h.t<1?Math.sin(h.t*Math.PI)*.42:0;
   g.position.set(h.x,top+arc+h.jh+(p.alive?0:-.6),-h.r);
   const sq=h.t<1?(h.t<.2?1-h.t*1.2:h.t>.85?1-(1-h.t)*.8:1.12):1;g.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));
@@ -1995,7 +1997,7 @@ function rivalTick(dt){if(!P)return;
     if(-g.position.z<P.row-12||-g.position.z>P.row+36){scene.remove(g);H.splice(i,1)}}}
 function raceTick(dt){if(!RACE.peer)return;rlTick(dt);if(!RACE.host&&RACE.conns.size){RACE.pingT=(RACE.pingT??0)-dt;if(RACE.pingT<=0){RACE.pingT=2;rSendHost({t:'ping',c:performance.now()})}}const me=RACE.players.get(RACE.me);
   if(RACE.on&&P&&me){if(G.maxRow>=FINISH&&!me.fin)me.fin=(performance.now()-RACE.t0)/1000;Object.assign(me,{row:P.t<1?lerp(P.fr,P.tr,sm(P.t)):P.row,x:worldX(),alive:P.alive,max:G.maxRow,score:G.score});
-    RACE.sendT-=dt;if(RACE.sendT<=0){RACE.sendT=.09;const m={t:'s',r:+me.row.toFixed(2),x:+me.x.toFixed(2),a:me.alive,m:me.max,sc:me.score,f:me.fin,j:P.jh>.02?+P.jh.toFixed(2):0};if(RACE.host)rBcast({...m,id:'host',k:+rClock().toFixed(3)});else rSendHost(m)}
+    RACE.sendT-=dt;if(RACE.sendT<=0){RACE.sendT=.09;const m={t:'s',r:+me.row.toFixed(2),x:+me.x.toFixed(2),a:me.alive,m:me.max,sc:me.score,f:me.fin,j:P.jh>.02?+P.jh.toFixed(2):0,k:+rClock().toFixed(3)};if(RACE.host)rBcast({...m,id:'host'});else rSendHost(m)}
     for(const p of RACE.players.values()){if(!p.ghost)continue;ghostAnim(p,dt);p.ghost.visible=Math.abs(p.row-(specRow()??P.row))<40}
     const S=rStand(),rk=S.findIndex(p=>p.id===RACE.me)+1,lead=S[0];
     $('#rbar').innerHTML=`<span class="me">YOU ${G.maxRow}</span><span class="vs">${rk?ord(rk)+' of '+S.length:''}</span>`+(lead&&lead.id!==RACE.me?`<span class="op" style="color:${lead.col}">${esc(lead.name.toUpperCase())} ${lead.max}</span>`:'');
